@@ -4,34 +4,36 @@
 
 @layer base {
   :root {
-    /* Tigela palette: açaí purple, lime and a warm cream ground */
-    --background: 33 41% 95%;
-    --foreground: 276 24% 16%;
+    /* Mundo Ki Sabor: rosa Ki, roxo açaí, branco rosado e amarelo de etiqueta */
+    --font-sans: "Bricolage Grotesque Variable";
+    --font-display: "Bagel Fat One";
+    --background: 333 100% 98%;
+    --foreground: 309 62% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 276 24% 16%;
+    --card-foreground: 309 62% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 276 24% 16%;
-    --primary: 272 52% 35%;
+    --popover-foreground: 309 62% 10%;
+    --primary: 330 82% 49%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 287 29% 94%;
-    --secondary-foreground: 276 24% 16%;
-    --muted: 287 29% 94%;
-    --muted-foreground: 282 10% 40%;
-    --accent: 275 49% 93%;
-    --accent-foreground: 276 24% 16%;
-    --destructive: 0 72% 45%;
+    --secondary: 333 87% 93%;
+    --secondary-foreground: 309 62% 10%;
+    --muted: 333 87% 95%;
+    --muted-foreground: 315 13% 43%;
+    --accent: 331 86% 95%;
+    --accent-foreground: 309 62% 10%;
+    --destructive: 352 70% 45%;
     --destructive-foreground: 0 0% 100%;
-    --highlight: 76 71% 58%;
-    --highlight-foreground: 90 30% 15%;
-    --success: 145 62% 30%;
-    --border: 284 27% 89%;
-    --input: 284 27% 89%;
-    --ring: 272 52% 35%;
-    --chart-1: 272 52% 35%;
-    --chart-2: 76 71% 58%;
-    --chart-3: 36 90% 54%;
-    --chart-4: 350 72% 50%;
-    --chart-5: 284 27% 70%;
+    --highlight: 45 100% 59%;
+    --highlight-foreground: 309 62% 10%;
+    --success: 152 76% 31%;
+    --border: 333 64% 87%;
+    --input: 333 64% 87%;
+    --ring: 187 81% 46%;
+    --chart-1: 330 82% 49%;
+    --chart-2: 45 100% 59%;
+    --chart-3: 187 81% 46%;
+    --chart-4: 309 62% 10%;
+    --chart-5: 333 64% 80%;
     --radius: 0.75rem;
   }
 }
@@ -44,10 +46,12 @@
     @apply h-full bg-background font-sans text-foreground;
   }
 
+  /* Bagel Fat One tem um peso só: sem negrito "falso" do navegador */
   h1,
   h2,
   h3 {
-    @apply font-display tracking-tight;
+    @apply font-display font-normal tracking-normal;
+    font-synthesis: none;
   }
 
   html {

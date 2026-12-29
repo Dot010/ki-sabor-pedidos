@@ -1,18 +1,14 @@
-# SelfCheckApp
+# Mundo Ki Sabor: pedidos pelo celular
 
-[![CI](https://github.com/Dot010/SelfCheckApp/actions/workflows/ci.yml/badge.svg)](https://github.com/Dot010/SelfCheckApp/actions/workflows/ci.yml)
+Sistema de pedidos da **Mundo Ki Sabor**, sorveteria e açaiteria de Sant'Ana do Livramento (RS). A cliente monta o açaí no celular com prévia em 3D, escolhe milkshakes e sorvetes, paga com Pix ou cartão e acompanha o preparo. A loja recebe os pedidos num painel e um telão no balcão chama as senhas.
 
-Sistema de autoatendimento para restaurantes: o cliente escolhe se vai comer no local ou levar, monta o pedido pelo cardápio digital, paga com Pix ou cartão pelo Stripe e acompanha o preparo em tempo real. A cozinha recebe os pedidos num painel próprio e um telão no balcão chama as senhas.
+Feito a partir do [SelfCheckApp](https://github.com/Dot010/SelfCheckApp), projeto de autoatendimento do mesmo autor.
 
-![Monte seu açaí com prévia em 3D](docs/screenshots/monte-seu-acai.png)
+O projeto é construído em partes, uma branch por parte:
 
-| Cardápio com sacola                        | Painel da cozinha                      |
-| ------------------------------------------ | -------------------------------------- |
-| ![Cardápio](docs/screenshots/cardapio.png) | ![Painel](docs/screenshots/painel.png) |
-
-| Telão de senhas                      | Início (celular)                                                        | Meus pedidos (celular)                                                         |
-| ------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| ![Telão](docs/screenshots/telao.png) | <img src="docs/screenshots/inicio-mobile.png" width="220" alt="Início"> | <img src="docs/screenshots/pedidos-mobile.png" width="220" alt="Meus pedidos"> |
+| Parte | Branch               | O que entra                                                                                    |
+| ----- | -------------------- | ---------------------------------------------------------------------------------------------- |
+| 1     | `feat/ki-sabor-base` | Cardápio da Ki Sabor (combos, monta o teu, milkshakes e sorvetes), cores, fontes e ilustrações |
 
 ## Tecnologias
 
@@ -25,15 +21,15 @@ Sistema de autoatendimento para restaurantes: o cliente escolhe se vai comer no 
 - three.js e GSAP na prévia 3D do açaí
 - Vitest, Playwright e GitHub Actions
 
-## Restaurante de demonstração
+## Cardápio
 
-O seed cria a **Tigela**, uma loja de açaí fictícia com açaís, bowls, smoothies e picolés. As ilustrações dos produtos, o logo e a capa são originais, feitos em SVG para este projeto, e ficam em `public/tigela`.
+O seed cria a **Mundo Ki Sabor** com o cardápio do Instagram da loja: monta o teu açaí (300, 500 e 700 ml), os combos Clássico, Ki Sabor, Gourmet e Tropical, 13 milkshakes (440 e 550 ml) e 8 sorvetes especiais. Os preços dos adicionais são de exemplo até a loja confirmar. As ilustrações são originais, em SVG, e ficam em `public/kisabor`.
 
 ## Funcionalidades
 
 - Escolha entre comer no local ou levar
 - Cardápio por categorias, página de produto e sacola salva no navegador
-- Monte seu açaí: tamanho, complementos com preço e limite de escolhas, observação e prévia em 3D (three.js + GSAP)
+- Monta o teu açaí: tamanho, adicionais com preço e limite de escolhas, observação e prévia em 3D (three.js + GSAP)
 - Checkout com validação de nome e CPF
 - Pagamento com Pix, cartão ou boleto pelo Stripe Checkout
 - Status do pedido atualizado pelo webhook do Stripe, inclusive para pagamentos assíncronos (Pix e boleto)
@@ -51,12 +47,12 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 - A loja fica aberta 24 horas, para visitantes de qualquer fuso
 - Todo dia às 3h (horário de Brasília) os dados voltam ao original, desfazendo o que os visitantes mudaram (Vercel Cron em `vercel.json`)
 
-### Telão de senhas (`/tigela/telao`)
+### Telão de senhas (`/kisabor/telao`)
 
 - Números em preparo e prontos para retirar, para uma TV no balcão
 - Destaque e aviso sonoro (após um toque em "Ativar som") quando um pedido fica pronto
 
-### Painel do restaurante (`/tigela/admin`)
+### Painel do restaurante (`/kisabor/admin`)
 
 - Login com senha (hash scrypt) e sessão em cookie assinado (JWT)
 - Quadro de pedidos pagos: Pagos → Em preparo → Prontos → Entregue, com atualização automática
@@ -107,8 +103,8 @@ tests/
 Pré-requisitos: Node.js 20+, PostgreSQL e a [Stripe CLI](https://docs.stripe.com/stripe-cli).
 
 ```bash
-git clone https://github.com/Dot010/SelfCheckApp.git
-cd SelfCheckApp
+git clone https://github.com/Dot010/ki-sabor-pedidos.git
+cd ki-sabor-pedidos
 npm install
 cp .env.example .env   # preencha as variáveis
 npx prisma migrate dev
@@ -116,9 +112,9 @@ npx prisma db seed
 npm run dev
 ```
 
-Acesse http://localhost:3000. A página inicial leva ao primeiro restaurante cadastrado. O painel fica em http://localhost:3000/tigela/admin (login de demonstração: `demo@tigela.com` / `tigela123`).
+Acesse http://localhost:3000. A página inicial leva ao primeiro restaurante cadastrado. O painel fica em http://localhost:3000/kisabor/admin (login de demonstração: `demo@kisabor.com` / `kisabor123`).
 
-> O seed apaga os restaurantes existentes (e, em cascata, seus pedidos) antes de criar a Tigela.
+> O seed apaga os restaurantes existentes (e, em cascata, seus pedidos) antes de criar a Ki Sabor.
 
 ### Formas de pagamento
 

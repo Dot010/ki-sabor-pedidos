@@ -1,25 +1,15 @@
+import "@fontsource/bagel-fat-one/400.css";
+import "@fontsource-variable/bricolage-grotesque/index.css";
 import "./globals.css";
 
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Poppins } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
 
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-display",
-});
-
 export const metadata: Metadata = {
-  title: { default: "SelfCheck", template: "%s | SelfCheck" },
+  title: { default: "Mundo Ki Sabor", template: "%s | Mundo Ki Sabor" },
   description:
-    "Autoatendimento para restaurantes: cardápio digital, pagamento online e acompanhamento do pedido.",
+    "Sorvetes, açaí e milkshakes em Sant'Ana do Livramento. Monta o teu pedido no celular, paga por Pix ou cartão e retira sem fila.",
 };
 
 export default function RootLayout({
@@ -29,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${poppins.variable} ${bricolage.variable} antialiased`}>
+      <body className="antialiased">
         {children}
         <Toaster position="top-center" richColors />
       </body>

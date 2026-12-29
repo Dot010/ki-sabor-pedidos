@@ -106,7 +106,7 @@ const ProductRow = ({ slug, product }: ProductRowProps) => {
           <DialogHeader>
             <DialogTitle>Editar produto</DialogTitle>
             <DialogDescription>
-              O preço é o valor base; tamanhos e complementos somam a ele.
+              O preço é o valor base; tamanhos e adicionais somam a ele.
             </DialogDescription>
           </DialogHeader>
           <form id={`edit-${product.id}`} onSubmit={save} className="space-y-4">

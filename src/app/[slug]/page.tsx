@@ -36,12 +36,12 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
 
         <div className="space-y-3">
           <h1 className="text-4xl font-extrabold sm:text-5xl">
-            Seja bem-vindo!
+            Bem-vindo à Ki Sabor!
           </h1>
           <p className="mx-auto max-w-md text-muted-foreground">
             {restaurant.description}
           </p>
-          <p className="font-medium">Como você prefere o seu pedido?</p>
+          <p className="font-medium">Como tu queres o teu pedido?</p>
         </div>
 
         <div className="grid w-full max-w-xl grid-cols-2 gap-3 sm:gap-5">
@@ -49,15 +49,15 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
             slug={slug}
             option="DINE_IN"
             label="Comer aqui"
-            hint="Servimos na mesa"
-            imageUrl="/tigela/dine-in.svg"
+            hint="Pega no balcão e come na loja"
+            imageUrl="/kisabor/dine-in.svg"
           />
           <ConsumptionMethodOption
             slug={slug}
             option="TAKEAWAY"
             label="Para levar"
-            hint="Embalagem com tampa"
-            imageUrl="/tigela/take-away.svg"
+            hint="Copo com tampa, para viagem"
+            imageUrl="/kisabor/take-away.svg"
           />
         </div>
 

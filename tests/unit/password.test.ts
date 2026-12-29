@@ -4,10 +4,10 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 
 describe("password hashing", () => {
   it("verifies the right password only", async () => {
-    const stored = await hashPassword("tigela123");
+    const stored = await hashPassword("kisabor123");
     expect(stored.startsWith("scrypt$")).toBe(true);
-    expect(await verifyPassword("tigela123", stored)).toBe(true);
-    expect(await verifyPassword("tigela124", stored)).toBe(false);
+    expect(await verifyPassword("kisabor123", stored)).toBe(true);
+    expect(await verifyPassword("kisabor124", stored)).toBe(false);
   });
 
   it("salts every hash", async () => {

@@ -1,15 +1,19 @@
 // Colors used for the topping dots in the picker and for the 3D bowl.
+// The key is the option's visualKey (see src/lib/demo-data.ts).
 export const toppingColors: Record<string, string> = {
-  granola: "#B07A3C",
-  banana: "#F3E3A0",
-  leitepo: "#FFFFFF",
   morango: "#D9243F",
-  condensado: "#FFF3DA",
-  pacoca: "#D7A465",
+  banana: "#F3E3A0",
   kiwi: "#7DB83A",
-  ninho: "#F3E6C8",
-  coco: "#FAFAF5",
-  manga: "#F4A021",
+  leitepo: "#FFFFFF",
+  granola: "#B07A3C",
+  oreo: "#26211F",
+  pacoca: "#D7A465",
+  nutella: "#5B3420",
+  condensado: "#FFF3DA",
+  doceleite: "#B9772F",
+  chantilly: "#FFFDF8",
+  chocobol: "#4A2A1A",
+  raspas: "#3B2314",
 };
 
 // How much bigger the bowl looks for each size option.

@@ -44,14 +44,14 @@ test("a customer builds an açaí, pays and picks it up", async ({
   // Customer: build the açaí.
   await page.goto(`/${SLUG}`);
   await page.getByRole("link", { name: /Para levar/ }).click();
-  await page.getByRole("link", { name: /Açaí do seu jeito/ }).click();
+  await page.getByRole("link", { name: /Açaí do teu jeito/ }).click();
 
   await page.getByRole("button", { name: /700 ml/ }).click();
   await page.getByRole("button", { name: /Morango/ }).click();
   await page.getByRole("button", { name: /Kiwi/ }).click();
   await page.getByPlaceholder(/granola à parte/).fill("Bem gelado");
-  // R$ 16,90 + 700 ml R$ 12,00 + morango R$ 3,00 + kiwi R$ 3,50
-  await page.getByRole("button", { name: /Adicionar · R\$\s35,40/ }).click();
+  // R$ 12,00 + 700 ml R$ 16,00 + morango R$ 4,00 + kiwi R$ 4,00
+  await page.getByRole("button", { name: /Adicionar · R\$\s36,00/ }).click();
 
   // Checkout. Stripe isn't reachable from the tests, so the order is created
   // and stays pending; the payment is confirmed below through the webhook.
@@ -68,7 +68,7 @@ test("a customer builds an açaí, pays and picks it up", async ({
   await page.goto(`/${SLUG}/orders`);
   const card = page.getByRole("article").first();
   await expect(card.getByText("Aguardando pagamento")).toBeVisible();
-  await expect(card).toContainText("Açaí do seu jeito");
+  await expect(card).toContainText("Açaí do teu jeito");
   await expect(card).toContainText("700 ml, Morango, Kiwi");
   await expect(card).toContainText("Bem gelado");
   const orderId = Number(

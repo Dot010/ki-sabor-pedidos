@@ -3,29 +3,50 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import { DEMO_LOGIN } from "./demo";
 import { hashPassword } from "./password";
 
-// The Tigela demo shop. Used by `prisma db seed` and by the daily demo reset.
+// The Mundo Ki Sabor shop (Sant'Ana do Livramento). Used by `prisma db seed`
+// and by the daily demo reset. Prices are in cents; images live in
+// /public/kisabor. Menu prices come from the shop's Instagram catalogue; the
+// topping prices are examples until the shop confirms them.
 
-// Prices are in cents. Images live in /public/tigela.
-
-// Toppings offered on every açaí and bowl. `key` is also the 3D preview key.
+// Toppings offered on every açaí. `key` is also the 3D preview key.
 const toppings = [
-  { key: "granola", name: "Granola", price: 0 },
-  { key: "banana", name: "Banana", price: 0 },
-  { key: "leitepo", name: "Leite em pó", price: 200 },
-  { key: "morango", name: "Morango", price: 300 },
-  { key: "condensado", name: "Leite condensado", price: 200 },
-  { key: "pacoca", name: "Paçoca", price: 250 },
-  { key: "kiwi", name: "Kiwi", price: 350 },
-  { key: "ninho", name: "Creme de ninho", price: 400 },
-  { key: "coco", name: "Coco ralado", price: 200 },
-  { key: "manga", name: "Manga", price: 300 },
+  { key: "morango", name: "Morango", price: 400 },
+  { key: "banana", name: "Banana", price: 300 },
+  { key: "kiwi", name: "Kiwi", price: 400 },
+  { key: "leitepo", name: "Leite em pó", price: 300 },
+  { key: "granola", name: "Granola", price: 300 },
+  { key: "oreo", name: "Oreo", price: 400 },
+  { key: "pacoca", name: "Paçoca", price: 300 },
+  { key: "nutella", name: "Nutella", price: 500 },
+  { key: "condensado", name: "Leite condensado", price: 300 },
+  { key: "doceleite", name: "Doce de leite", price: 300 },
+  { key: "chantilly", name: "Chantilly", price: 300 },
+  { key: "chocobol", name: "Chocobol", price: 300 },
+  { key: "raspas", name: "Raspas de chocolate", price: 300 },
 ];
 
-// The product price is the 300 ml price; bigger sizes add to it.
-const sizes = [
+interface Size {
+  name: string;
+  // Added to the product price (the smallest size).
+  price: number;
+  // 3D preview size, for açaí only.
+  key?: string;
+  isDefault?: boolean;
+}
+
+// Açaí sizes; each product says how much the bigger cups add.
+const acaiSizes = (
+  add500: number,
+  add700: number,
+  middle = "500 ml",
+): Size[] => [
   { key: "size-300", name: "300 ml", price: 0 },
-  { key: "size-500", name: "500 ml", price: 600, isDefault: true },
-  { key: "size-700", name: "700 ml", price: 1200 },
+  { key: "size-500", name: middle, price: add500, isDefault: true },
+  { key: "size-700", name: "700 ml", price: add700 },
+];
+const shakeSizes: Size[] = [
+  { name: "440 ml", price: 0, isDefault: true },
+  { name: "550 ml", price: 300 },
 ];
 
 interface MenuProduct {
@@ -34,148 +55,150 @@ interface MenuProduct {
   price: number;
   image: string;
   ingredients: string[];
-  // Customizable products get a size choice and/or a toppings choice.
-  hasSizes?: boolean;
+  sizes?: Size[];
   // Toppings that come with the product: pre-selected and free.
   includedToppings?: string[];
   maxToppings?: number;
 }
 
+const shakeFlavors = [
+  "KitKat",
+  "Oreo",
+  "Ovomaltine",
+  "Kinder Bueno",
+  "Ferrero Rocher",
+  "Alpino",
+  "Prestígio",
+  "Magnum",
+  "Ouro Branco",
+  "Doce de leite",
+  "Nutella",
+  "Paçoca",
+  "Maracujá",
+];
+const iceCreams = [
+  "Ferrero Rocher",
+  "Kinder Bueno",
+  "Oreo",
+  "KitKat",
+  "M&M's",
+  "Alpino",
+  "Magnum",
+  "Prestígio",
+];
+const imageName = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+
 const menu: Array<{ category: string; products: MenuProduct[] }> = [
   {
-    category: "Monte o seu",
+    category: "Monta o teu",
     products: [
       {
-        name: "Açaí do seu jeito",
-        description: "Escolha o tamanho e até 4 complementos.",
-        price: 1690,
-        image: "acai-puro",
+        name: "Açaí do teu jeito",
+        description: "Escolhe o tamanho e até 6 adicionais.",
+        price: 1200,
+        image: "acai-do-teu-jeito",
         ingredients: ["Açaí"],
-        hasSizes: true,
+        sizes: acaiSizes(800, 1600),
         includedToppings: [],
-        maxToppings: 4,
+        maxToppings: 6,
       },
     ],
   },
   {
-    category: "Açaí",
+    category: "Combos de açaí",
     products: [
       {
-        name: "Açaí Tradicional",
-        description: "Açaí batido na hora com granola crocante e banana.",
-        price: 1690,
-        image: "acai-tradicional",
-        ingredients: ["Açaí", "Granola", "Banana"],
-        hasSizes: true,
-        includedToppings: ["granola", "banana"],
-      },
-      {
-        name: "Açaí Ninho e Morango",
+        name: "Açaí Clássico",
         description:
-          "Creme de leite ninho, morangos frescos e um fio de leite condensado.",
-        price: 2190,
-        image: "acai-ninho-morango",
-        ingredients: ["Açaí", "Creme de ninho", "Morango", "Leite condensado"],
-        hasSizes: true,
-        includedToppings: ["ninho", "morango", "condensado"],
-      },
-      {
-        name: "Açaí com Paçoca",
-        description: "Paçoca esfarelada, banana e leite em pó.",
-        price: 1990,
-        image: "acai-pacoca",
-        ingredients: ["Açaí", "Paçoca", "Banana", "Leite em pó"],
-        hasSizes: true,
-        includedToppings: ["pacoca", "banana", "leitepo"],
-      },
-    ],
-  },
-  {
-    category: "Bowls",
-    products: [
-      {
-        name: "Bowl Tropical",
-        description: "Manga, kiwi, coco ralado e granola sobre açaí.",
-        price: 2890,
-        image: "bowl-tropical",
-        ingredients: ["Açaí", "Manga", "Kiwi", "Coco ralado", "Granola"],
-        includedToppings: ["manga", "kiwi", "coco", "granola"],
-      },
-      {
-        name: "Bowl Frutas Vermelhas",
-        description: "Morango, banana, granola e leite condensado.",
-        price: 2690,
-        image: "bowl-frutas-vermelhas",
+          "Morango, banana, leite em pó, leite condensado e granola.",
+        price: 2500,
+        image: "acai-classico",
         ingredients: [
           "Açaí",
           "Morango",
           "Banana",
-          "Granola",
+          "Leite em pó",
           "Leite condensado",
+          "Granola",
         ],
-        includedToppings: ["morango", "banana", "granola", "condensado"],
+        sizes: acaiSizes(800, 1700),
+        includedToppings: [
+          "morango",
+          "banana",
+          "leitepo",
+          "condensado",
+          "granola",
+        ],
       },
       {
-        name: "Bowl Energia",
-        description: "Banana, paçoca, granola e leite em pó para o pós-treino.",
-        price: 2990,
-        image: "bowl-energia",
-        ingredients: ["Açaí", "Banana", "Paçoca", "Granola", "Leite em pó"],
-        includedToppings: ["banana", "pacoca", "granola", "leitepo"],
+        name: "Açaí Ki Sabor",
+        description:
+          "O da casa: morango, leite em pó, Nutella, chocobol e raspas de chocolate.",
+        price: 2900,
+        image: "acai-ki-sabor",
+        ingredients: [
+          "Açaí",
+          "Morango",
+          "Leite em pó",
+          "Nutella",
+          "Chocobol",
+          "Raspas de chocolate",
+        ],
+        sizes: acaiSizes(800, 1700),
+        includedToppings: [
+          "morango",
+          "leitepo",
+          "nutella",
+          "chocobol",
+          "raspas",
+        ],
+      },
+      {
+        name: "Açaí Gourmet",
+        description: "Banana, morango e chantilly.",
+        price: 2900,
+        image: "acai-gourmet",
+        ingredients: ["Açaí", "Banana", "Morango", "Chantilly"],
+        sizes: acaiSizes(600, 1400, "550 ml"),
+        includedToppings: ["banana", "morango", "chantilly"],
+      },
+      {
+        name: "Açaí Tropical",
+        description: "Kiwi, banana, morango e granola.",
+        price: 2900,
+        image: "acai-tropical",
+        ingredients: ["Açaí", "Kiwi", "Banana", "Morango", "Granola"],
+        sizes: acaiSizes(600, 1400),
+        includedToppings: ["kiwi", "banana", "morango", "granola"],
       },
     ],
   },
   {
-    category: "Smoothies",
-    products: [
-      {
-        name: "Smoothie de Açaí com Banana 400 ml",
-        description: "Açaí e banana batidos com leite.",
-        price: 1690,
-        image: "smoothie-acai-banana",
-        ingredients: ["Açaí", "Banana", "Leite"],
-      },
-      {
-        name: "Smoothie de Manga 400 ml",
-        description: "Manga com iogurte natural.",
-        price: 1490,
-        image: "smoothie-manga",
-        ingredients: ["Manga", "Iogurte natural"],
-      },
-      {
-        name: "Smoothie de Morango 400 ml",
-        description: "Morango e banana batidos com leite.",
-        price: 1590,
-        image: "smoothie-morango",
-        ingredients: ["Morango", "Banana", "Leite"],
-      },
-      {
-        name: "Água de Coco 300 ml",
-        description: "Natural e gelada.",
-        price: 790,
-        image: "agua-de-coco",
-        ingredients: ["Água de coco"],
-      },
-    ],
+    category: "Milkshakes",
+    products: shakeFlavors.map((flavor) => ({
+      name: `Milkshake ${flavor}`,
+      description: "Cremoso e gelado, em 440 ou 550 ml.",
+      price: 2200,
+      image: `milkshake-${imageName(flavor)}`,
+      ingredients: ["Sorvete", "Leite", flavor],
+      sizes: shakeSizes,
+    })),
   },
   {
-    category: "Picolés",
-    products: [
-      {
-        name: "Picolé de Açaí",
-        description: "Açaí puro, sem açúcar.",
-        price: 900,
-        image: "picole-acai",
-        ingredients: ["Açaí"],
-      },
-      {
-        name: "Picolé de Açaí com Ninho",
-        description: "Açaí com recheio cremoso de leite ninho.",
-        price: 1100,
-        image: "picole-acai-ninho",
-        ingredients: ["Açaí", "Creme de ninho"],
-      },
-    ],
+    category: "Sorvetes especiais",
+    products: iceCreams.map((flavor) => ({
+      name: `Sorvete ${flavor}`,
+      description: "Copo de sorvete com cobertura e o doce por cima.",
+      price: 2300,
+      image: "sorvete-especial",
+      ingredients: ["Sorvete", "Cobertura", flavor],
+    })),
   },
 ];
 
@@ -183,18 +206,18 @@ const optionGroupsFor = (
   product: MenuProduct,
 ): Prisma.ProductOptionGroupCreateWithoutProductInput[] => {
   const groups: Prisma.ProductOptionGroupCreateWithoutProductInput[] = [];
-  if (product.hasSizes) {
+  if (product.sizes) {
     groups.push({
       name: "Tamanho",
       minSelect: 1,
       maxSelect: 1,
       position: 0,
       options: {
-        create: sizes.map((size, position) => ({
+        create: product.sizes.map((size, position) => ({
           name: size.name,
           price: size.price,
           isDefault: size.isDefault ?? false,
-          visualKey: size.key,
+          visualKey: size.key ?? null,
           position,
         })),
       },
@@ -203,7 +226,7 @@ const optionGroupsFor = (
   if (product.includedToppings) {
     const included = product.includedToppings;
     groups.push({
-      name: "Complementos",
+      name: "Adicionais",
       minSelect: 0,
       maxSelect: product.maxToppings ?? included.length + 2,
       position: 1,
@@ -224,7 +247,7 @@ const optionGroupsFor = (
 
 /**
  * Deletes every restaurant (and, in cascade, its menu and orders) and creates
- * the Tigela demo shop from scratch.
+ * the Mundo Ki Sabor shop from scratch.
  */
 export const resetDemoData = async (
   client: PrismaClient,
@@ -237,31 +260,32 @@ export const resetDemoData = async (
 
       const restaurant = await tx.restaurant.create({
         data: {
-          name: "Tigela",
-          slug: "tigela",
-          description: "Açaí cremoso, montado do seu jeito",
-          avatarImageUrl: "/tigela/logo.svg",
-          coverImageUrl: "/tigela/cover.svg",
+          name: "Mundo Ki Sabor",
+          slug: "kisabor",
+          description:
+            "Sorvetes, açaí e milkshakes. Monta no celular e retira sem fila.",
+          avatarImageUrl: "/kisabor/logo.svg",
+          coverImageUrl: "/kisabor/cover.svg",
         },
       });
 
       // Demo login for the admin panel. Change it before going live.
       await tx.user.create({
         data: {
-          name: "Equipe Tigela",
+          name: "Equipe Ki Sabor",
           email: DEMO_LOGIN.email,
           passwordHash: await hashPassword(DEMO_LOGIN.password),
           restaurantId: restaurant.id,
         },
       });
 
-      // Open every day from 9:00 to 23:00, or all day for the public demo
-      // so visitors from any time zone can place an order.
+      // Open every day from 14:00 to midnight (as on the shop's Instagram),
+      // or all day for the demo so it can be shown at any hour.
       await tx.openingHours.createMany({
         data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
           weekday,
-          opensAt: alwaysOpen ? "00:00" : "09:00",
-          closesAt: alwaysOpen ? "23:59" : "23:00",
+          opensAt: alwaysOpen ? "00:00" : "14:00",
+          closesAt: alwaysOpen ? "23:59" : "00:00",
           restaurantId: restaurant.id,
         })),
       });
@@ -277,7 +301,7 @@ export const resetDemoData = async (
               name: product.name,
               description: product.description,
               price: product.price,
-              imageUrl: `/tigela/products/${product.image}.svg`,
+              imageUrl: `/kisabor/products/${product.image}.svg`,
               ingredients: product.ingredients,
               menuCategoryId: menuCategory.id,
               restaurantId: restaurant.id,
