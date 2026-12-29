@@ -45,7 +45,7 @@ const Bowl3D = ({ scale, toppings, fallback }: Bowl3DProps) => {
       <div
         ref={containerRef}
         role="img"
-        aria-label="Prévia da tigela com os complementos escolhidos. Arraste para girar."
+        aria-label="Prévia do açaí com os adicionais escolhidos. Arrasta para girar."
         className="absolute inset-0 [&>canvas]:h-full [&>canvas]:w-full"
       />
       {status === "ready" && (

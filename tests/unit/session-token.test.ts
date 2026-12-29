@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { signSession, verifySession } from "@/lib/session-token";
 
-const session = { userId: "user-1", restaurantId: "rest-1", slug: "tigela" };
+const session = { userId: "user-1", restaurantId: "rest-1", slug: "kisabor" };
 
 describe("admin session token", () => {
   beforeEach(() => {

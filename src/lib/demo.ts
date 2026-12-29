@@ -3,8 +3,8 @@
 export const isDemoMode = () => process.env.DEMO_MODE === "true";
 
 export const DEMO_LOGIN = {
-  email: "demo@tigela.com",
-  password: "tigela123",
+  email: "demo@kisabor.com",
+  password: "kisabor123",
 };
 
 // Stripe's test card. Works only with test-mode keys.

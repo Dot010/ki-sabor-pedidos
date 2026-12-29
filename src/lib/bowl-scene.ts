@@ -159,8 +159,8 @@ export const createBowlScene = (
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const bowlMaterial = track(
     new THREE.MeshStandardMaterial({
-      color: "#B8E04A",
-      roughness: 0.5,
+      color: "#FFF5F9",
+      roughness: 0.45,
       side: THREE.DoubleSide,
     }),
   );
@@ -169,7 +169,7 @@ export const createBowlScene = (
   );
   const band = new THREE.Mesh(
     track(new THREE.TorusGeometry(1.66, 0.035, 8, 72)),
-    material("#8FB82E"),
+    material("#E4177C", 0.4),
   );
   band.rotation.x = Math.PI / 2;
   band.position.y = 0.28;
@@ -187,7 +187,7 @@ export const createBowlScene = (
     positions.setY(i, y + Math.sin(x * 5) * Math.cos(z * 4) * 0.03 * (y / R));
   }
   acaiGeometry.computeVertexNormals();
-  const acai = new THREE.Mesh(acaiGeometry, material("#4A1D6A", 0.32));
+  const acai = new THREE.Mesh(acaiGeometry, material("#3D0F2E", 0.32));
   acai.scale.y = SY / R;
   acai.position.y = CY;
   const acaiPivot = new THREE.Group();
@@ -213,6 +213,40 @@ export const createBowlScene = (
     group.add(object);
   };
   const color = (topping: string) => toppingColors[topping] ?? "#ffffff";
+
+  // A drizzle across the bowl (condensed milk, Nutella...), drawn
+  // progressively when added. `turn` rotates it so drizzles don't overlap.
+  const drizzle = (
+    group: THREE.Group,
+    c: string,
+    turn: number,
+    lift: number,
+  ) => {
+    const points = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40;
+      const x0 = -1.15 + t * 2.3;
+      const z0 =
+        Math.sin(t * Math.PI * 5) *
+        0.55 *
+        Math.sqrt(Math.max(0, 1 - (x0 * x0) / (R * R)));
+      const x = x0 * Math.cos(turn) - z0 * Math.sin(turn);
+      const z = x0 * Math.sin(turn) + z0 * Math.cos(turn);
+      points.push(new THREE.Vector3(x, surfaceY(x, z) + lift, z));
+    }
+    const geometry = track(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(points),
+        240,
+        0.045,
+        8,
+        false,
+      ),
+    );
+    const mesh = new THREE.Mesh(geometry, material(c, 0.2));
+    mesh.userData = { drizzle: true, count: geometry.index!.count };
+    group.add(mesh);
+  };
 
   const buildTopping = (topping: string) => {
     const group = new THREE.Group();
@@ -275,37 +309,6 @@ export const createBowlScene = (
         );
         break;
       }
-      case "ninho": {
-        const geometry = track(new THREE.SphereGeometry(0.22, 20, 14));
-        scatter(topping, 3, 0.3, 0.65).forEach((p) => {
-          const mesh = new THREE.Mesh(geometry, material(c, 0.45));
-          mesh.scale.set(1.15, 0.45, 1);
-          place(group, mesh, p, 0.04, [0, p.q * 3, 0]);
-        });
-        break;
-      }
-      case "coco": {
-        const geometry = track(new THREE.BoxGeometry(0.16, 0.015, 0.05));
-        scatter(topping, 16, 0.18, 0.85).forEach((p) =>
-          place(group, new THREE.Mesh(geometry, material(c, 0.7)), p, 0.02, [
-            p.q * 0.5,
-            p.q * 6,
-            p.q * 0.4,
-          ]),
-        );
-        break;
-      }
-      case "manga": {
-        const geometry = track(new THREE.BoxGeometry(0.15, 0.15, 0.15));
-        scatter(topping, 6, 0.3, 0.78).forEach((p) =>
-          place(group, new THREE.Mesh(geometry, material(c, 0.45)), p, 0.07, [
-            p.q,
-            p.q * 2,
-            0,
-          ]),
-        );
-        break;
-      }
       case "leitepo": {
         const geometry = track(new THREE.SphereGeometry(0.03, 6, 4));
         scatter(topping, 70, 0.05, 0.9).forEach((p) =>
@@ -314,29 +317,72 @@ export const createBowlScene = (
         break;
       }
       case "condensado": {
-        // A drizzle across the bowl, drawn progressively when added.
-        const points = [];
-        for (let i = 0; i <= 40; i++) {
-          const t = i / 40;
-          const x = -1.15 + t * 2.3;
-          const z =
-            Math.sin(t * Math.PI * 5) *
-            0.55 *
-            Math.sqrt(Math.max(0, 1 - (x * x) / (R * R)));
-          points.push(new THREE.Vector3(x, surfaceY(x, z) + 0.05, z));
-        }
-        const geometry = track(
-          new THREE.TubeGeometry(
-            new THREE.CatmullRomCurve3(points),
-            240,
-            0.045,
-            8,
-            false,
-          ),
+        drizzle(group, c, 0, 0.05);
+        break;
+      }
+      case "nutella": {
+        drizzle(group, c, Math.PI / 3, 0.07);
+        break;
+      }
+      case "doceleite": {
+        drizzle(group, c, -Math.PI / 3, 0.09);
+        break;
+      }
+      case "oreo": {
+        const cookie = track(new THREE.CylinderGeometry(0.17, 0.17, 0.035, 24));
+        const cream = track(new THREE.CylinderGeometry(0.155, 0.155, 0.03, 24));
+        scatter(topping, 4, 0.3, 0.75).forEach((p) => {
+          const oreo = new THREE.Group();
+          const top = new THREE.Mesh(cookie, material(c, 0.8));
+          const bottom = new THREE.Mesh(cookie, material(c, 0.8));
+          top.position.y = 0.032;
+          bottom.position.y = -0.032;
+          oreo.add(
+            top,
+            bottom,
+            new THREE.Mesh(cream, material("#F4F1EA", 0.6)),
+          );
+          place(group, oreo, p, 0.06, [0.5 - p.q, p.q * 3, 0.3]);
+        });
+        break;
+      }
+      case "chocobol": {
+        const geometry = track(new THREE.SphereGeometry(0.07, 12, 10));
+        scatter(topping, 14, 0.15, 0.85).forEach((p) =>
+          place(group, new THREE.Mesh(geometry, material(c, 0.3)), p, 0.05),
         );
-        const mesh = new THREE.Mesh(geometry, material(c, 0.2));
-        mesh.userData = { drizzle: true, count: geometry.index!.count };
-        group.add(mesh);
+        break;
+      }
+      case "raspas": {
+        const geometry = track(new THREE.BoxGeometry(0.1, 0.02, 0.04));
+        scatter(topping, 24, 0.1, 0.88).forEach((p) =>
+          place(group, new THREE.Mesh(geometry, material(c, 0.7)), p, 0.03, [
+            p.q,
+            p.q * 6,
+            p.q * 0.5,
+          ]),
+        );
+        break;
+      }
+      case "chantilly": {
+        // A swirl in the middle, built from stacked rings and a tip.
+        const swirl = new THREE.Group();
+        [0.36, 0.28, 0.19].forEach((radius, level) => {
+          const ring = new THREE.Mesh(
+            track(new THREE.TorusGeometry(radius, 0.12, 12, 32)),
+            material(c, 0.85),
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = level * 0.15;
+          swirl.add(ring);
+        });
+        const tip = new THREE.Mesh(
+          track(new THREE.ConeGeometry(0.13, 0.26, 16)),
+          material(c, 0.85),
+        );
+        tip.position.y = 0.48;
+        swirl.add(tip);
+        place(group, swirl, { x: 0, z: 0, y: surfaceY(0, 0) }, 0.08);
         break;
       }
     }

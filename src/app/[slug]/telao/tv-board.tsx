@@ -79,7 +79,7 @@ const TvBoard = ({ name, logo, preparing, ready }: TvBoardProps) => {
   };
 
   return (
-    <main className="min-h-dvh bg-[#1E1426] px-4 py-6 text-white sm:px-8 sm:py-8">
+    <main className="min-h-dvh bg-[#2B0A26] px-4 py-6 text-white sm:px-8 sm:py-8">
       <div className="mx-auto flex max-w-[1600px] flex-col gap-6">
         <header className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -115,7 +115,7 @@ const TvBoard = ({ name, logo, preparing, ready }: TvBoardProps) => {
         </header>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="flex min-h-[60vh] flex-col gap-5 rounded-[2rem] bg-[#2D2038] p-6 sm:p-8">
+          <section className="flex min-h-[60vh] flex-col gap-5 rounded-[2rem] bg-[#4A1540] p-6 sm:p-8">
             <h1 className="text-3xl font-extrabold sm:text-4xl">Preparando</h1>
             {preparing.length === 0 ? (
               <p className="text-xl text-white/60">Nenhum pedido em preparo.</p>
@@ -133,12 +133,12 @@ const TvBoard = ({ name, logo, preparing, ready }: TvBoardProps) => {
             )}
           </section>
 
-          <section className="flex min-h-[60vh] flex-col gap-5 rounded-[2rem] bg-[#B8E04A] p-6 text-[#1E1426] sm:p-8">
+          <section className="flex min-h-[60vh] flex-col gap-5 rounded-[2rem] bg-[#FFCB2E] p-6 text-[#2B0A26] sm:p-8">
             <h2 className="text-3xl font-extrabold sm:text-4xl">
               Pronto, pode retirar!
             </h2>
             {ready.length === 0 ? (
-              <p className="text-xl text-[#1E1426]/70">
+              <p className="text-xl text-[#2B0A26]/70">
                 Quando um pedido ficar pronto, o número aparece aqui.
               </p>
             ) : (
@@ -149,7 +149,7 @@ const TvBoard = ({ name, logo, preparing, ready }: TvBoardProps) => {
                     className={cn(
                       "flex h-36 items-center justify-center rounded-3xl bg-white font-display text-7xl font-extrabold tabular-nums",
                       fresh.includes(id) &&
-                        "bg-[#1E1426] text-[#B8E04A] duration-500 animate-in zoom-in-50",
+                        "bg-[#2B0A26] text-[#FFCB2E] duration-500 animate-in zoom-in-50",
                     )}
                   >
                     {id}
