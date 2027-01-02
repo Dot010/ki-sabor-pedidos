@@ -89,7 +89,7 @@ const Products = ({
                 return (
                   <span
                     key={i}
-                    className="whitespace-nowrap text-right font-display text-lg"
+                    className="relative whitespace-nowrap text-right font-display text-lg"
                   >
                     {price && (
                       <>
@@ -98,7 +98,8 @@ const Products = ({
                         </small>
                         {reais(price.value)}
                         {price.note && (
-                          <small className="block font-sans text-[10px] text-muted-foreground">
+                          // Out of the flow, so the row keeps its height and the "+" stays aligned.
+                          <small className="absolute right-0 top-full font-sans text-[10px] leading-none text-muted-foreground">
                             {price.note}
                           </small>
                         )}
