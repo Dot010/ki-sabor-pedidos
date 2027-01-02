@@ -44,7 +44,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 const OrderList = ({ slug, orders }: OrderListProps) => {
   const router = useRouter();
-  const handleChangeCpf = async () => {
+  const handleChangePhone = async () => {
     await forgetCustomer();
     router.refresh();
   };
@@ -69,15 +69,17 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
           variant="outline"
           size="sm"
           className="rounded-full"
-          onClick={handleChangeCpf}
+          onClick={handleChangePhone}
         >
-          Trocar CPF
+          Trocar número
         </Button>
       </div>
 
       {orders.length === 0 ? (
         <div className="mt-8 rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-border">
-          <p className="font-medium">Nenhum pedido encontrado para este CPF.</p>
+          <p className="font-medium">
+            Nenhum pedido encontrado para este número.
+          </p>
           <Button asChild className="mt-4 rounded-full">
             <Link href={`/${slug}`}>Fazer um pedido</Link>
           </Button>

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { generateCpf } from "../../src/app/[slug]/menu/helpers/cpf";
+import { generateTestPhone } from "../../src/lib/phone";
 
 export const SLUG = "kisabor";
 export const ADMIN_STATE = "test-results/.auth/admin.json";
@@ -13,5 +13,5 @@ export const loginAsAdmin = async (page: Page) => {
   await page.waitForURL(`**/${SLUG}/admin`);
 };
 
-// Digits only, so it can be typed into the masked field.
-export const randomCpf = () => generateCpf().replace(/\D/g, "");
+// A different number per run, so each test only sees its own orders.
+export const randomPhone = () => generateTestPhone();

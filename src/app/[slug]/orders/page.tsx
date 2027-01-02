@@ -1,11 +1,11 @@
 import AutoRefresh from "@/components/auto-refresh";
-import { getCustomerCpf } from "@/lib/customer-cpf";
+import { getCustomerPhone } from "@/lib/customer-phone";
 import { db } from "@/lib/prisma";
 
 import CheckoutSuccess from "./components/checkout-success";
-import CpfForm from "./components/cpf-form";
 import OrderList from "./components/order-list";
 import OrderStatusNotifier from "./components/order-status-notifier";
+import PhoneForm from "./components/phone-form";
 
 interface OrdersPageProps {
   params: Promise<{ slug: string }>;
@@ -16,12 +16,12 @@ const OrdersPage = async ({ params, searchParams }: OrdersPageProps) => {
   const { slug } = await params;
   const { checkout } = await searchParams;
   const success = checkout === "success" && <CheckoutSuccess />;
-  const cpf = await getCustomerCpf();
-  if (!cpf) {
+  const phone = await getCustomerPhone();
+  if (!phone) {
     return (
       <>
         {success}
-        <CpfForm slug={slug} />
+        <PhoneForm slug={slug} />
       </>
     );
   }
@@ -30,7 +30,7 @@ const OrdersPage = async ({ params, searchParams }: OrdersPageProps) => {
       createdAt: "desc",
     },
     where: {
-      customerCpf: cpf,
+      customerPhone: phone,
       restaurant: { slug },
     },
     include: {

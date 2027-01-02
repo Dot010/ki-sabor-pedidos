@@ -6,10 +6,11 @@ Feito a partir do [SelfCheckApp](https://github.com/Dot010/SelfCheckApp), projet
 
 O projeto é construído em partes, uma branch por parte:
 
-| Parte | Branch               | O que entra                                                                                    |
-| ----- | -------------------- | ---------------------------------------------------------------------------------------------- |
-| 1     | `feat/ki-sabor-base` | Cardápio da Ki Sabor (combos, monta o teu, milkshakes e sorvetes), cores, fontes e ilustrações |
-| 2     | `feat/visual-previa` | Visual da prévia: carregamento, capa com copo 3D, cardápio de parede, canhoto e ficha de senha |
+| Parte | Branch               | O que entra                                                                                                        |
+| ----- | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1     | `feat/ki-sabor-base` | Cardápio da Ki Sabor (combos, monta o teu, milkshakes e sorvetes), cores, fontes e ilustrações                     |
+| 2     | `feat/visual-previa` | Visual da prévia: carregamento, capa com copo 3D, cardápio de parede, canhoto e ficha de senha                     |
+| 3     | `feat/delivery`      | Delivery: pedido com nome e WhatsApp (Brasil ou Uruguai) no lugar do CPF, entrega por bairro, pagamento na entrega |
 
 ## Tecnologias
 
@@ -31,12 +32,12 @@ O seed cria a **Mundo Ki Sabor** com o cardápio do Instagram da loja: monta o t
 - Escolha entre comer no local ou levar
 - Cardápio por categorias, página de produto e sacola salva no navegador
 - Monta o teu açaí: tamanho, adicionais com preço e limite de escolhas, observação e prévia em 3D (three.js + GSAP)
-- Checkout com validação de nome e CPF
+- Checkout com nome e WhatsApp, do Brasil (+55) ou do Uruguai (+598)
 - Pagamento com Pix, cartão ou boleto pelo Stripe Checkout
 - Status do pedido atualizado pelo webhook do Stripe, inclusive para pagamentos assíncronos (Pix e boleto)
-- Consulta de pedidos pelo CPF, guardado em cookie e nunca na URL
+- Consulta de pedidos pelo WhatsApp, guardado em cookie e nunca na URL (o celular que fez o pedido abre direto)
 - Status do pedido atualizado sozinho enquanto ele está em andamento, com aviso quando fica pronto
-- Modo totem: abra qualquer página com `?totem=1` no aparelho do balcão. Depois de 60 s sem uso ele pergunta "Ainda está aí?" e, sem resposta, limpa a sacola e o CPF e volta ao início (`?totem=0` desliga)
+- Modo totem: abra qualquer página com `?totem=1` no aparelho do balcão. Depois de 60 s sem uso ele pergunta "Ainda está aí?" e, sem resposta, limpa a sacola e o número e volta ao início (`?totem=0` desliga)
 
 ### Modo demonstração (`DEMO_MODE="true"`)
 
@@ -44,7 +45,7 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 
 - A tela inicial explica a demonstração e leva ao painel da cozinha e ao telão
 - Login no painel com um clique
-- No checkout, aviso do cartão de teste do Stripe e botão que preenche nome e um CPF de teste válido
+- No checkout, aviso do cartão de teste do Stripe e botão que preenche nome e um WhatsApp de teste
 - A loja fica aberta 24 horas, para visitantes de qualquer fuso
 - Todo dia às 3h (horário de Brasília) os dados voltam ao original, desfazendo o que os visitantes mudaram (Vercel Cron em `vercel.json`)
 
@@ -69,7 +70,7 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 - **Horário local do restaurante.** "Hoje", "aberto agora" e os horários de pedidos usam o fuso de São Paulo, independente do fuso do servidor.
 - **Atualização por consulta periódica.** Pedidos, painel e telão recarregam os dados a cada poucos segundos (`router.refresh()`), só enquanto a aba está visível e, para o cliente, só enquanto há pedido em andamento. Em hospedagem serverless (Vercel) conexões longas como WebSocket não ficam abertas, então consultar periodicamente é o caminho mais confiável.
 - **Webhook idempotente.** Só pedidos pendentes mudam de status, então eventos repetidos do Stripe não causam efeitos duplicados.
-- **Testes onde o erro custa caro.** Os testes unitários cobrem CPF, regras de opções e preço, horário de funcionamento, senha e sessão. O teste ponta a ponta faz o caminho inteiro: monta um açaí, cria o pedido, confirma o pagamento por um webhook assinado (enviado duas vezes, para provar a idempotência), avança o pedido no painel e confere o telão e a tela do cliente.
+- **Testes onde o erro custa caro.** Os testes unitários cobrem telefone (Brasil e Uruguai), regras de opções e preço, horário de funcionamento, senha e sessão. O teste ponta a ponta faz o caminho inteiro: monta um açaí, cria o pedido, confirma o pagamento por um webhook assinado (enviado duas vezes, para provar a idempotência), avança o pedido no painel e confere o telão e a tela do cliente.
 
 ## Estrutura
 
@@ -79,8 +80,7 @@ src/
 │   ├── [slug]/                 # Páginas de cada restaurante
 │   │   ├── menu/               # Cardápio, produto, sacola e checkout
 │   │   │   ├── actions/        # Server Actions (criar pedido, checkout)
-│   │   │   ├── contexts/       # Contexto da sacola
-│   │   │   └── helpers/        # Validação de CPF
+│   │   │   └── contexts/       # Contexto da sacola
 │   │   ├── orders/             # Acompanhamento de pedidos
 │   │   ├── admin/              # Painel do restaurante (login, pedidos, cardápio, configurações)
 │   │   └── telao/              # Telão de senhas
@@ -88,7 +88,7 @@ src/
 ├── components/                 # Componentes compartilhados e shadcn/ui
 ├── data/                       # Consultas reutilizáveis
 ├── helpers/                    # Moeda, opções, status e horário do restaurante
-├── lib/                        # Prisma, Stripe, autenticação, cena 3D
+├── lib/                        # Prisma, Stripe, autenticação, telefone, cena 3D
 └── middleware.ts               # Protege o painel
 prisma/
 ├── schema.prisma

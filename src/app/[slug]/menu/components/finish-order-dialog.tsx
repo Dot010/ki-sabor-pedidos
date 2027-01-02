@@ -6,11 +6,11 @@ import { Loader2Icon } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useContext, useState } from "react";
 import { useForm } from "react-hook-form";
-import { PatternFormat } from "react-number-format";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { useDemoMode } from "@/components/demo-mode";
+import PhoneInput, { checkPhone, phoneFields } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -31,26 +31,20 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { DEMO_TEST_CARD } from "@/lib/demo";
+import { generateTestPhone, normalizePhone } from "@/lib/phone";
 
 import { createOrder } from "../actions/create-order";
 import { createStripeCheckout } from "../actions/create-stripe-checkout";
 import { CartContext } from "../contexts/cart";
-import { generateCpf, isValidCpf } from "../helpers/cpf";
 
-const formSchema = z.object({
-  name: z.string().trim().min(1, {
-    message: "O nome é obrigatório.",
-  }),
-  cpf: z
-    .string()
-    .trim()
-    .min(1, {
-      message: "O CPF é obrigatório.",
-    })
-    .refine((value) => isValidCpf(value), {
-      message: "CPF inválido.",
+const formSchema = z
+  .object({
+    name: z.string().trim().min(1, {
+      message: "O nome é obrigatório.",
     }),
-});
+    ...phoneFields,
+  })
+  .superRefine(checkPhone);
 
 type FormSchema = z.infer<typeof formSchema>;
 
@@ -69,7 +63,8 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
-      cpf: "",
+      phoneCountry: "BR",
+      phone: "",
     },
     shouldUnregister: true,
   });
@@ -81,7 +76,8 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
       ) as ConsumptionMethod;
       const order = await createOrder({
         consumptionMethod,
-        customerCpf: data.cpf,
+        // The schema already checked it, so this is never null here.
+        customerPhone: normalizePhone(data.phoneCountry, data.phone) ?? "",
         customerName: data.name,
         items: items.map((item) => ({
           productId: item.productId,
@@ -116,7 +112,7 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
         <DrawerHeader>
           <DrawerTitle>Finalizar pedido</DrawerTitle>
           <DrawerDescription>
-            Coloca teu nome e CPF pra acompanhar o pedido depois.
+            Coloca teu nome e WhatsApp. É por ele que tu acompanha o pedido.
           </DrawerDescription>
         </DrawerHeader>
         <div className="p-5">
@@ -134,7 +130,10 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
                 className="self-start rounded-full"
                 onClick={() => {
                   form.setValue("name", "Visitante", { shouldValidate: true });
-                  form.setValue("cpf", generateCpf(), { shouldValidate: true });
+                  form.setValue("phoneCountry", "BR");
+                  form.setValue("phone", generateTestPhone(), {
+                    shouldValidate: true,
+                  });
                 }}
               >
                 Preencher com dados de teste
@@ -159,15 +158,14 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
               />
               <FormField
                 control={form.control}
-                name="cpf"
+                name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Teu CPF</FormLabel>
+                    <FormLabel>Teu WhatsApp</FormLabel>
                     <FormControl>
-                      <PatternFormat
-                        placeholder="000.000.000-00"
-                        format="###.###.###-##"
-                        customInput={Input}
+                      <PhoneInput
+                        country={form.watch("phoneCountry")}
+                        countrySelect={form.register("phoneCountry")}
                         {...field}
                       />
                     </FormControl>

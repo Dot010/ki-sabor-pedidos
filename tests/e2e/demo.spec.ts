@@ -28,10 +28,10 @@ test("checkout can be filled with test data", async ({ page }) => {
     .getByRole("button", { name: "Preencher com dados de teste" })
     .click();
   await expect(page.getByLabel("Teu nome")).toHaveValue("Visitante");
-  await expect(page.getByLabel("Teu CPF")).toHaveValue(
-    /^\d{3}\.\d{3}\.\d{3}-\d{2}$/,
+  await expect(page.getByLabel("Teu WhatsApp")).toHaveValue(
+    /^\(55\) 99999-\d{4}$/,
   );
-  // A valid CPF means no validation error after submitting.
+  // A valid number means no validation error after submitting.
   await page.getByRole("button", { name: "Finalizar", exact: true }).click();
-  await expect(page.getByText("CPF inválido.")).toHaveCount(0);
+  await expect(page.getByText(/Número inválido/)).toHaveCount(0);
 });

@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import type Stripe from "stripe";
 
-import { getCustomerCpf } from "@/lib/customer-cpf";
+import { getCustomerPhone } from "@/lib/customer-phone";
 import { db } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
 
@@ -62,8 +62,8 @@ export const createStripeCheckout = async (
   });
 
   // Only the customer who placed the order can pay for it, and only once.
-  const cpf = await getCustomerCpf();
-  if (!order || order.customerCpf !== cpf) {
+  const phone = await getCustomerPhone();
+  if (!order || order.customerPhone !== phone) {
     return { ok: false, error: "Pedido não encontrado." };
   }
   if (order.status !== "PENDING") {

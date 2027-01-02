@@ -6,10 +6,9 @@ import { z } from "zod";
 
 import { resolveSelectedOptions } from "@/helpers/product-options";
 import { getOpenStatus } from "@/helpers/restaurant-time";
-import { setCustomerCpf } from "@/lib/customer-cpf";
+import { setCustomerPhone } from "@/lib/customer-phone";
+import { isValidPhone } from "@/lib/phone";
 import { db } from "@/lib/prisma";
-
-import { isValidCpf, removeCpfPunctuation } from "../helpers/cpf";
 
 const MAX_QUANTITY_PER_ITEM = 50;
 
@@ -17,7 +16,8 @@ const createOrderSchema = z.object({
   slug: z.string().min(1),
   consumptionMethod: z.enum(ConsumptionMethod),
   customerName: z.string().trim().min(1).max(60),
-  customerCpf: z.string().refine(isValidCpf),
+  // Already normalized by the form (country code + digits), checked again here.
+  customerPhone: z.string().refine(isValidPhone),
   items: z
     .array(
       z.object({
@@ -109,7 +109,7 @@ export const createOrder = async (
     data: {
       status: "PENDING",
       customerName: data.customerName,
-      customerCpf: removeCpfPunctuation(data.customerCpf),
+      customerPhone: data.customerPhone,
       consumptionMethod: data.consumptionMethod,
       total: orderProducts.reduce(
         (acc, item) => acc + item.price * item.quantity,
@@ -121,7 +121,7 @@ export const createOrder = async (
     select: { id: true },
   });
 
-  await setCustomerCpf(data.customerCpf);
+  await setCustomerPhone(data.customerPhone);
   revalidatePath(`/${data.slug}/orders`);
 
   return { ok: true, orderId: order.id };

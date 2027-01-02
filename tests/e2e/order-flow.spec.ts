@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import Stripe from "stripe";
 
 import { expect, test } from "./fixtures";
-import { ADMIN_STATE, randomCpf, SLUG } from "./helpers";
+import { ADMIN_STATE, randomPhone, SLUG } from "./helpers";
 
 // Must match STRIPE_WEBHOOK_SECRET_KEY on the server under test.
 const WEBHOOK_SECRET =
@@ -40,7 +40,7 @@ test("a customer builds an açaí, pays and picks it up", async ({
   page,
   browser,
 }) => {
-  const cpf = randomCpf();
+  const phone = randomPhone();
 
   // Customer: build the açaí.
   await page.goto(`/${SLUG}`);
@@ -58,7 +58,7 @@ test("a customer builds an açaí, pays and picks it up", async ({
   // and stays pending; the payment is confirmed below through the webhook.
   await page.getByRole("button", { name: "Finalizar pedido" }).click();
   await page.getByLabel("Teu nome").fill("Cliente Teste");
-  await page.getByLabel("Teu CPF").fill(cpf);
+  await page.getByLabel("Teu WhatsApp").fill(phone);
   await page.getByRole("button", { name: "Finalizar", exact: true }).click();
   await expect(
     page.getByText(/Não foi possível iniciar o pagamento/),
