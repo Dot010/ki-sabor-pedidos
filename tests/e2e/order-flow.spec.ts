@@ -57,8 +57,8 @@ test("a customer builds an açaí, pays and picks it up", async ({
   // Checkout. Stripe isn't reachable from the tests, so the order is created
   // and stays pending; the payment is confirmed below through the webhook.
   await page.getByRole("button", { name: "Finalizar pedido" }).click();
-  await page.getByPlaceholder("Digite seu nome...").fill("Cliente Teste");
-  await page.getByPlaceholder("Digite seu CPF...").fill(cpf);
+  await page.getByLabel("Teu nome").fill("Cliente Teste");
+  await page.getByLabel("Teu CPF").fill(cpf);
   await page.getByRole("button", { name: "Finalizar", exact: true }).click();
   await expect(
     page.getByText(/Não foi possível iniciar o pagamento/),

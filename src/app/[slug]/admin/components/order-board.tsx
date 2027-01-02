@@ -57,7 +57,13 @@ const minutesAgo = (date: Date) => {
     0,
     Math.round((Date.now() - new Date(date).getTime()) / 60000),
   );
-  return minutes < 1 ? "agora" : `há ${minutes} min`;
+  if (minutes < 1) return "agora";
+  if (minutes < 60) return `há ${minutes} min`;
+  // Old orders read as "há 3 h" or "há 2 dias" instead of "há 5614 min".
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `há ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "há 1 dia" : `há ${days} dias`;
 };
 
 const Ticket = ({

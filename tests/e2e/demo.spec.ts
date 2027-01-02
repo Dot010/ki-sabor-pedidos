@@ -27,10 +27,8 @@ test("checkout can be filled with test data", async ({ page }) => {
   await page
     .getByRole("button", { name: "Preencher com dados de teste" })
     .click();
-  await expect(page.getByPlaceholder("Digite seu nome...")).toHaveValue(
-    "Visitante",
-  );
-  await expect(page.getByPlaceholder("Digite seu CPF...")).toHaveValue(
+  await expect(page.getByLabel("Teu nome")).toHaveValue("Visitante");
+  await expect(page.getByLabel("Teu CPF")).toHaveValue(
     /^\d{3}\.\d{3}\.\d{3}-\d{2}$/,
   );
   // A valid CPF means no validation error after submitting.

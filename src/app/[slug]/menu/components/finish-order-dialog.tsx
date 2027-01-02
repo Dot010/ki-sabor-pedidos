@@ -114,9 +114,9 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader>
-          <DrawerTitle>Finalizar Pedido</DrawerTitle>
+          <DrawerTitle>Finalizar pedido</DrawerTitle>
           <DrawerDescription>
-            Insira os dados para finalizar o seu pedido
+            Coloca teu nome e CPF pra acompanhar o pedido depois.
           </DrawerDescription>
         </DrawerHeader>
         <div className="p-5">
@@ -148,9 +148,9 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Seu Nome</FormLabel>
+                    <FormLabel>Teu nome</FormLabel>
                     <FormControl>
-                      <Input placeholder="Digite seu nome..." {...field} />
+                      <Input placeholder="Pra te chamar no balcão" {...field} />
                     </FormControl>
 
                     <FormMessage />
@@ -162,10 +162,10 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
                 name="cpf"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Seu CPF</FormLabel>
+                    <FormLabel>Teu CPF</FormLabel>
                     <FormControl>
                       <PatternFormat
-                        placeholder="Digite seu CPF..."
+                        placeholder="000.000.000-00"
                         format="###.###.###-##"
                         customInput={Input}
                         {...field}
