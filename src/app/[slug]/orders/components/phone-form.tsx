@@ -6,10 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { PatternFormat } from "react-number-format";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import PhoneInput, { checkPhone, phoneFields } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -19,40 +19,31 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { normalizePhone } from "@/lib/phone";
 
-import { isValidCpf } from "../../menu/helpers/cpf";
 import { identifyCustomer } from "../actions/customer";
 
-const formSchema = z.object({
-  cpf: z
-    .string()
-    .trim()
-    .min(1, {
-      message: "O CPF é obrigatório.",
-    })
-    .refine((value) => isValidCpf(value), {
-      message: "CPF inválido.",
-    }),
-});
+const formSchema = z.object(phoneFields).superRefine(checkPhone);
 
 type FormSchema = z.infer<typeof formSchema>;
 
-interface CpfFormProps {
+interface PhoneFormProps {
   slug: string;
 }
 
-const CpfForm = ({ slug }: CpfFormProps) => {
+const PhoneForm = ({ slug }: PhoneFormProps) => {
   const form = useForm<FormSchema>({
     resolver: zodResolver(formSchema),
-    defaultValues: { cpf: "" },
+    defaultValues: { phoneCountry: "BR", phone: "" },
   });
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const onSubmit = (data: FormSchema) => {
     startTransition(async () => {
-      const result = await identifyCustomer(data.cpf);
+      const result = await identifyCustomer(
+        normalizePhone(data.phoneCountry, data.phone) ?? "",
+      );
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -70,7 +61,7 @@ const CpfForm = ({ slug }: CpfFormProps) => {
           </span>
           <h1 className="text-2xl font-extrabold">Meus pedidos</h1>
           <p className="text-sm text-muted-foreground">
-            Digite o CPF usado no pedido para acompanhar o andamento.
+            Digita o WhatsApp que tu usou no pedido pra acompanhar o andamento.
           </p>
         </div>
 
@@ -81,16 +72,14 @@ const CpfForm = ({ slug }: CpfFormProps) => {
           >
             <FormField
               control={form.control}
-              name="cpf"
+              name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>CPF</FormLabel>
+                  <FormLabel>WhatsApp</FormLabel>
                   <FormControl>
-                    <PatternFormat
-                      placeholder="000.000.000-00"
-                      format="###.###.###-##"
-                      inputMode="numeric"
-                      customInput={Input}
+                    <PhoneInput
+                      country={form.watch("phoneCountry")}
+                      countrySelect={form.register("phoneCountry")}
                       {...field}
                     />
                   </FormControl>
@@ -116,4 +105,4 @@ const CpfForm = ({ slug }: CpfFormProps) => {
   );
 };
 
-export default CpfForm;
+export default PhoneForm;

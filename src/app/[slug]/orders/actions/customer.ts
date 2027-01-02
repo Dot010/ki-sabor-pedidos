@@ -1,17 +1,16 @@
 "use server";
 
-import { clearCustomerCpf, setCustomerCpf } from "@/lib/customer-cpf";
+import { clearCustomerPhone, setCustomerPhone } from "@/lib/customer-phone";
+import { isValidPhone } from "@/lib/phone";
 
-import { isValidCpf } from "../../menu/helpers/cpf";
-
-export const identifyCustomer = async (cpf: string) => {
-  if (!isValidCpf(cpf)) {
-    return { ok: false as const, error: "CPF inválido." };
+export const identifyCustomer = async (phone: string) => {
+  if (!isValidPhone(phone)) {
+    return { ok: false as const, error: "Número inválido." };
   }
-  await setCustomerCpf(cpf);
+  await setCustomerPhone(phone);
   return { ok: true as const };
 };
 
 export const forgetCustomer = async () => {
-  await clearCustomerCpf();
+  await clearCustomerPhone();
 };

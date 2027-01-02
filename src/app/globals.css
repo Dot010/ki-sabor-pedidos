@@ -58,3 +58,42 @@
     @apply h-full;
   }
 }
+
+/* Tela de carregamento: se o JavaScript não rodar, ela some sozinha */
+.intro {
+  animation: intro-hide 0.4s 3.4s forwards;
+}
+@keyframes intro-hide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+}
+
+/* Canhoto do pedido: recortes redondos nas laterais, como uma senha de papel */
+.ticket-stub {
+  -webkit-mask:
+    radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100%
+      no-repeat;
+  mask:
+    radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100%
+      no-repeat;
+}
+
+/* Ficha de senha: picote em cima */
+.ticket-top {
+  -webkit-mask: radial-gradient(circle 8px at 50% 0, #0000 98%, #000) top / 22px
+    100% repeat-x;
+  mask: radial-gradient(circle 8px at 50% 0, #0000 98%, #000) top / 22px 100%
+    repeat-x;
+}

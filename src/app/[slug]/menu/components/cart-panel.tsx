@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/helpers/format-currency";
 
 import { CartContext } from "../contexts/cart";
+import { useDelivery } from "../contexts/delivery";
 import CartProductItem from "./cart-product-item";
 import FinishOrderDialog from "./finish-order-dialog";
 
@@ -19,6 +20,7 @@ interface CartPanelProps {
 const CartPanel = ({ blockedMessage }: CartPanelProps) => {
   const [finishOrderDialogIsOpen, setFinishOrderDialogIsOpen] = useState(false);
   const { items, total, totalQuantity } = useContext(CartContext);
+  const { isDelivery } = useDelivery();
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,9 +46,16 @@ const CartPanel = ({ blockedMessage }: CartPanelProps) => {
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t pt-4 font-semibold">
-        <span>Total</span>
-        <span>{formatCurrency(total)}</span>
+      <div className="border-t pt-4">
+        <div className="flex items-center justify-between font-semibold">
+          <span>{isDelivery ? "Subtotal" : "Total"}</span>
+          <span>{formatCurrency(total)}</span>
+        </div>
+        {isDelivery && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            A taxa de entrega aparece quando tu escolhe o bairro.
+          </p>
+        )}
       </div>
       {blockedMessage && (
         <p

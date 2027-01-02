@@ -2,9 +2,8 @@
 
 import { ConsumptionMethod, Prisma } from "@prisma/client";
 import { useSearchParams } from "next/navigation";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/helpers/format-currency";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +16,11 @@ interface RestaurantCategoriesProps {
   restaurant: Prisma.RestaurantGetPayload<{
     include: {
       menuCategories: {
-        include: { products: true };
+        include: {
+          products: {
+            include: { optionGroups: { include: { options: true } } };
+          };
+        };
       };
     };
   }>;
@@ -25,88 +28,128 @@ interface RestaurantCategoriesProps {
   orderingBlockedMessage: string | null;
 }
 
+const sectionId = (categoryId: string) => `categoria-${categoryId}`;
+
 const RestaurantCategories = ({
   restaurant,
   consumptionMethod,
   orderingBlockedMessage,
 }: RestaurantCategoriesProps) => {
-  // The selected category lives in the URL too, so coming back from a
-  // product page (or reloading) keeps the customer where they were.
+  const categories = restaurant.menuCategories;
+  // Coming back from a product page scrolls to the category it came from.
   const searchParams = useSearchParams();
-  const [selectedCategoryId, setSelectedCategoryId] = useState(
-    searchParams.get("category") ?? restaurant.menuCategories[0]?.id,
+  const [current, setCurrent] = useState(
+    searchParams.get("category") ?? categories[0]?.id,
   );
-  const selectCategory = (categoryId: string) => {
-    setSelectedCategoryId(categoryId);
-    const params = new URLSearchParams(searchParams);
-    params.set("category", categoryId);
-    window.history.replaceState(null, "", `?${params}`);
+
+  useEffect(() => {
+    const from = searchParams.get("category");
+    if (from && from !== categories[0]?.id) {
+      document.getElementById(sectionId(from))?.scrollIntoView();
+    }
+    // The tab of the section on screen is highlighted while scrolling.
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setCurrent(entry.target.id.replace("categoria-", ""));
+          }
+        }),
+      { rootMargin: "-35% 0px -60% 0px" },
+    );
+    categories.forEach((category) => {
+      const section = document.getElementById(sectionId(category.id));
+      if (section) observer.observe(section);
+    });
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on load
+  }, []);
+
+  const goTo = (categoryId: string) => {
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    document
+      .getElementById(sectionId(categoryId))
+      ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   };
-  const selectedCategory =
-    restaurant.menuCategories.find((c) => c.id === selectedCategoryId) ??
-    restaurant.menuCategories[0];
 
   const { items, total, totalQuantity, toggleCart } = useContext(CartContext);
 
   return (
-    <div className="mx-auto mt-6 max-w-6xl px-4 lg:grid lg:grid-cols-[180px_minmax(0,1fr)_320px] lg:items-start lg:gap-8 lg:px-6">
-      {/* Categories: a scrolling row on phones, a sticky list on desktop */}
-      <nav
-        aria-label="Categorias"
-        className="sticky top-0 z-20 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-3 [scrollbar-width:none] lg:top-6 lg:mx-0 lg:flex-col lg:overflow-visible lg:bg-transparent lg:p-0"
-      >
-        {restaurant.menuCategories.map((category) => {
-          const isSelected = category.id === selectedCategory?.id;
-          return (
+    <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10 lg:px-6">
+      <div>
+        {/* Cardápio: abas como a régua de um quadro de parede */}
+        <nav
+          aria-label="Categorias"
+          className="sticky top-0 z-20 flex gap-6 overflow-x-auto border-b-2 border-border bg-background px-5 [scrollbar-width:none] lg:px-0"
+        >
+          {categories.map((category) => (
             <button
               key={category.id}
               type="button"
-              aria-pressed={isSelected}
-              onClick={() => selectCategory(category.id)}
+              aria-current={category.id === current ? "true" : undefined}
+              onClick={() => goTo(category.id)}
               className={cn(
-                "shrink-0 rounded-full px-4 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isSelected
-                  ? "bg-foreground text-background"
-                  : "bg-card text-muted-foreground ring-1 ring-border hover:text-foreground lg:bg-transparent lg:ring-0",
+                "-mb-0.5 shrink-0 border-b-[3px] border-transparent pb-2.5 pt-3.5 font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                category.id === current && "border-primary text-foreground",
               )}
             >
               {category.name}
             </button>
-          );
-        })}
-      </nav>
+          ))}
+        </nav>
 
-      <section className="pb-28 pt-2 lg:pb-12 lg:pt-0">
-        <h2 className="mb-4 text-2xl font-bold">{selectedCategory?.name}</h2>
-        <Products
-          slug={restaurant.slug}
-          consumptionMethod={consumptionMethod}
-          categoryId={selectedCategory?.id}
-          products={selectedCategory?.products ?? []}
-        />
-      </section>
+        <div className="px-5 pb-32 lg:px-0 lg:pb-12">
+          {categories.map((category) => (
+            <section
+              key={category.id}
+              id={sectionId(category.id)}
+              aria-labelledby={`${sectionId(category.id)}-t`}
+              className="scroll-mt-14 pt-8"
+            >
+              <h2
+                id={`${sectionId(category.id)}-t`}
+                className="mb-2 font-display text-4xl leading-none text-primary"
+              >
+                {category.name}
+              </h2>
+              <Products
+                slug={restaurant.slug}
+                consumptionMethod={consumptionMethod}
+                categoryId={category.id}
+                products={category.products}
+              />
+            </section>
+          ))}
+        </div>
+      </div>
 
-      {/* Desktop: the cart stays beside the menu */}
-      <aside className="hidden rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border lg:sticky lg:top-6 lg:block">
+      {/* Desktop: a sacola fica ao lado do cardápio */}
+      <aside className="hidden rounded-2xl bg-card p-5 ring-2 ring-border lg:sticky lg:top-16 lg:mt-8 lg:block">
         <CartPanel blockedMessage={orderingBlockedMessage} />
       </aside>
 
-      {/* Phones and tablets: floating bar that opens the cart as a sheet */}
+      {/* Celular: o canhoto do pedido, que abre a sacola */}
       {items.length > 0 && (
-        <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-full bg-foreground py-2 pl-6 pr-2 text-background shadow-lg lg:hidden">
-          <div>
-            <p className="text-xs opacity-75">
-              {totalQuantity} {totalQuantity > 1 ? "itens" : "item"}
-            </p>
-            <p className="font-semibold">{formatCurrency(total)}</p>
-          </div>
-          <Button
-            onClick={toggleCart}
-            className="rounded-full bg-highlight text-highlight-foreground hover:bg-highlight/90"
-          >
-            Ver sacola
-          </Button>
-        </div>
+        <button
+          type="button"
+          onClick={toggleCart}
+          className="ticket-stub fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-xl grid-cols-[auto_1fr_auto] items-center gap-3.5 rounded-lg bg-primary px-4 py-3 text-left text-primary-foreground shadow-lg lg:hidden"
+        >
+          <span className="border-r-2 border-dashed border-white/55 pr-3.5 font-display text-3xl leading-none">
+            {totalQuantity}
+          </span>
+          <span className="font-semibold leading-tight">
+            Teu pedido
+            <small className="block text-sm font-normal opacity-85">
+              {formatCurrency(total)}
+            </small>
+          </span>
+          <span className="rounded-md bg-white px-3.5 py-2 font-extrabold text-[#B80F61]">
+            Ver pedido
+          </span>
+        </button>
       )}
       <CartSheet blockedMessage={orderingBlockedMessage} />
     </div>

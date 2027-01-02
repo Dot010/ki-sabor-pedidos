@@ -3,7 +3,7 @@ import { ChevronLeftIcon, ScrollTextIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
 
 interface RestaurantHeaderProps {
   restaurant: Pick<
@@ -15,14 +15,9 @@ interface RestaurantHeaderProps {
 }
 
 const statusClassName = {
-  open: "text-success",
-  closed: "text-muted-foreground",
-  warning: "text-amber-800",
-};
-
-const consumptionMethodLabel: Record<ConsumptionMethod, string> = {
-  DINE_IN: "Comer aqui",
-  TAKEAWAY: "Para levar",
+  open: "text-[#7EE2AE]",
+  closed: "text-[#D6B3CB]",
+  warning: "text-highlight",
 };
 
 const RestaurantHeader = ({
@@ -31,83 +26,47 @@ const RestaurantHeader = ({
   status,
 }: RestaurantHeaderProps) => {
   return (
-    <header>
-      <div className="relative h-40 w-full sm:h-52 lg:h-64">
-        <Image
-          src={restaurant.coverImageUrl}
-          alt=""
-          fill
-          priority
-          className="object-cover"
-        />
-        <div className="relative mx-auto flex max-w-6xl justify-between p-4 lg:px-6">
-          <Button
-            asChild
-            variant="secondary"
-            size="icon"
-            className="rounded-full shadow-sm"
+    <header className="bg-[#2B0A26] text-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 pb-5 pt-4 lg:px-6">
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/${restaurant.slug}`}
+            aria-label="Voltar ao início"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-white/40"
           >
-            <Link href={`/${restaurant.slug}`} aria-label="Voltar ao início">
-              <ChevronLeftIcon />
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="secondary"
-            size="icon"
-            className="rounded-full shadow-sm lg:hidden"
+            <ChevronLeftIcon className="h-5 w-5" />
+          </Link>
+          <Image
+            src={restaurant.avatarImageUrl}
+            alt=""
+            width={40}
+            height={40}
+            className="rounded-xl"
+          />
+          <div className="min-w-0 leading-none">
+            <h1 className="font-display text-2xl text-primary">
+              {restaurant.name.replace("Mundo ", "")}
+            </h1>
+            <p className={`mt-1 text-sm ${statusClassName[status.tone]}`}>
+              {status.label}
+            </p>
+          </div>
+          <Link
+            href={`/${restaurant.slug}/orders`}
+            className="ml-auto inline-flex items-center gap-2 rounded-xl border border-white/40 px-3 py-2 text-sm font-semibold"
           >
-            <Link href={`/${restaurant.slug}/orders`} aria-label="Meus pedidos">
-              <ScrollTextIcon />
-            </Link>
-          </Button>
+            <ScrollTextIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Meus pedidos</span>
+            <span className="sr-only sm:hidden">Meus pedidos</span>
+          </Link>
         </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 lg:px-6">
-        <div className="relative -mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border sm:p-5">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <Image
-              src={restaurant.avatarImageUrl}
-              alt=""
-              width={56}
-              height={56}
-              className="shrink-0 rounded-2xl"
-            />
-            <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold">{restaurant.name}</h1>
-              <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-                <span>{restaurant.description}</span>
-                <span className={`font-medium ${statusClassName[status.tone]}`}>
-                  {status.label}
-                </span>
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-              className="rounded-full"
-            >
-              <Link href={`/${restaurant.slug}`}>
-                {consumptionMethodLabel[consumptionMethod]} · trocar
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="hidden rounded-full lg:inline-flex"
-            >
-              <Link href={`/${restaurant.slug}/orders`}>
-                <ScrollTextIcon />
-                Meus pedidos
-              </Link>
-            </Button>
-          </div>
-        </div>
+        <Link
+          href={`/${restaurant.slug}`}
+          className="self-start rounded-lg bg-white/10 px-3 py-1.5 text-sm"
+        >
+          {CONSUMPTION_METHOD_LABELS[consumptionMethod]}
+          <span className="ml-2 font-semibold text-highlight">trocar</span>
+        </Link>
       </div>
     </header>
   );

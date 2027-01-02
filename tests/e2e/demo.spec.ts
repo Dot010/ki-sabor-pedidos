@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./fixtures";
 import { SLUG } from "./helpers";
 
 // Only meaningful when the server runs with DEMO_MODE="true" (as in CI).
@@ -10,16 +9,18 @@ test("visitors reach the kitchen panel in one click", async ({ page }) => {
   await expect(
     page.getByText("Este é um projeto de demonstração"),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Painel da cozinha" }).click();
+  await page.getByRole("link", { name: "Painel da loja" }).click();
   await page
     .getByRole("button", { name: "Entrar com a conta de demonstração" })
     .click();
   await page.waitForURL(`**/${SLUG}/admin`);
-  await expect(page.getByRole("heading", { name: "Pedidos" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Pedidos", exact: true }),
+  ).toBeVisible();
 });
 
 test("checkout can be filled with test data", async ({ page }) => {
-  await page.goto(`/${SLUG}/menu?consumptionMethod=DINE_IN`);
+  await page.goto(`/${SLUG}/menu?consumptionMethod=TAKEAWAY`);
   await page.getByRole("link", { name: /Açaí do teu jeito/ }).click();
   await page.getByRole("button", { name: /Adicionar ·/ }).click();
   await page.getByRole("button", { name: "Finalizar pedido" }).click();
@@ -28,13 +29,11 @@ test("checkout can be filled with test data", async ({ page }) => {
   await page
     .getByRole("button", { name: "Preencher com dados de teste" })
     .click();
-  await expect(page.getByPlaceholder("Digite seu nome...")).toHaveValue(
-    "Visitante",
+  await expect(page.getByLabel("Teu nome")).toHaveValue("Visitante");
+  await expect(page.getByLabel("Teu WhatsApp")).toHaveValue(
+    /^\(55\) 99999-\d{4}$/,
   );
-  await expect(page.getByPlaceholder("Digite seu CPF...")).toHaveValue(
-    /^\d{3}\.\d{3}\.\d{3}-\d{2}$/,
-  );
-  // A valid CPF means no validation error after submitting.
+  // A valid number means no validation error after submitting.
   await page.getByRole("button", { name: "Finalizar", exact: true }).click();
-  await expect(page.getByText("CPF inválido.")).toHaveCount(0);
+  await expect(page.getByText(/Número inválido/)).toHaveCount(0);
 });

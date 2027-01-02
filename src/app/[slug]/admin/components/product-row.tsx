@@ -75,31 +75,34 @@ const ProductRow = ({ slug, product }: ProductRowProps) => {
           className="object-contain p-1"
         />
       </div>
-      <div className="min-w-0 flex-1">
+      {/* On phones the name takes the whole line and the controls wrap below it. */}
+      <div className="min-w-0 flex-1 basis-[calc(100%-60px)] sm:basis-auto">
         <p className="truncate font-medium">{product.name}</p>
         <p className="text-sm text-muted-foreground">
           {formatCurrency(product.price)}
         </p>
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <Switch
-          checked={product.isAvailable}
-          disabled={isPending}
-          onChange={(event) => toggleAvailability(event.target.checked)}
-          aria-label={`${product.name} disponível`}
-        />
-        <span className="w-20 text-muted-foreground">
-          {product.isAvailable ? "Disponível" : "Esgotado"}
-        </span>
-      </label>
-      <Button
-        variant="outline"
-        size="sm"
-        className="rounded-full"
-        onClick={() => setIsEditing(true)}
-      >
-        Editar
-      </Button>
+      <div className="flex min-w-0 flex-1 basis-full items-center justify-between gap-3 min-[360px]:pl-[60px] sm:flex-none sm:basis-auto sm:gap-4 sm:pl-0">
+        <label className="flex items-center gap-2 text-sm">
+          <Switch
+            checked={product.isAvailable}
+            disabled={isPending}
+            onChange={(event) => toggleAvailability(event.target.checked)}
+            aria-label={`${product.name} disponível`}
+          />
+          <span className="w-20 text-muted-foreground">
+            {product.isAvailable ? "Disponível" : "Esgotado"}
+          </span>
+        </label>
+        <Button
+          variant="outline"
+          size="sm"
+          className="rounded-full"
+          onClick={() => setIsEditing(true)}
+        >
+          Editar
+        </Button>
+      </div>
 
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
         <DialogContent className="rounded-3xl sm:max-w-md">

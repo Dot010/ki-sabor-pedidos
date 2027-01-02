@@ -26,6 +26,8 @@ const TvPage = async ({ params }: TvPageProps) => {
     where: {
       restaurantId: restaurant.id,
       status: { in: ["PAYMENT_CONFIRMED", "IN_PREPARATION", "READY"] },
+      // The board calls numbers at the counter; delivery orders go out by motorbike.
+      consumptionMethod: { not: "DELIVERY" },
       updatedAt: { gte: new Date(Date.now() - RECENT_HOURS * 3600_000) },
     },
     orderBy: { id: "asc" },

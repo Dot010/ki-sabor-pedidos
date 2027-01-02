@@ -31,13 +31,14 @@ const AdminNav = ({ slug }: { slug: string }) => {
             href={href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
+              // On phones the three tabs share the width (no icons) so none is cut off.
+              "flex shrink-0 items-center justify-center gap-3 rounded-full px-2 py-2.5 text-sm font-medium transition-colors max-sm:flex-1 min-[360px]:px-3 sm:px-4 lg:justify-start",
               isActive
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="hidden h-4 w-4 sm:block" />
             {label}
           </Link>
         );

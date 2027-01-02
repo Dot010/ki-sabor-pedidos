@@ -1,81 +1,162 @@
-import { ConsumptionMethod, Product } from "@prisma/client";
-import { PlusIcon } from "lucide-react";
-import Image from "next/image";
+import { ConsumptionMethod, Prisma } from "@prisma/client";
 import Link from "next/link";
 
-import { formatCurrency } from "@/helpers/format-currency";
+import { cn } from "@/lib/utils";
+
+export type BoardProduct = Prisma.ProductGetPayload<{
+  include: { optionGroups: { include: { options: true } } };
+}>;
 
 interface ProductsProps {
   slug: string;
   consumptionMethod: ConsumptionMethod;
-  categoryId?: string;
-  products: Product[];
+  categoryId: string;
+  products: BoardProduct[];
 }
 
+const reais = (cents: number) =>
+  Number.isInteger(cents / 100)
+    ? String(cents / 100)
+    : (cents / 100).toFixed(2).replace(".", ",");
+
+// The category already says "Milkshakes", so "Milkshake Oreo" reads "Oreo".
+// Names that would start in lower case ("do teu jeito") stay whole.
+const shortName = (name: string) => {
+  const short = name.replace(/^(Açaí|Milkshake|Sorvete) /, "");
+  return /^\p{Ll}/u.test(short) ? name : short;
+};
+
+const sizesOf = (product: BoardProduct) =>
+  product.optionGroups.find((group) => group.name === "Tamanho")?.options ?? [];
+
+// The menu as a wall board, like the shop's printed posters: name, a dotted
+// line and the price of each size in columns. Tapping a row opens the product.
 const Products = ({
   slug,
   consumptionMethod,
   categoryId,
   products,
 }: ProductsProps) => {
-  const query = new URLSearchParams({ consumptionMethod });
-  if (categoryId) query.set("category", categoryId);
+  const query = new URLSearchParams({
+    consumptionMethod,
+    category: categoryId,
+  });
+  // Column headers come from the first product with sizes ("300 ml", ...).
+  const columns = sizesOf(
+    products.find((p) => sizesOf(p).length) ?? products[0],
+  ).map((option) => option.name);
+  const headers = columns.length ? columns : ["Preço"];
+  // When every product has the same description, it is shown once above.
+  const sameDescription = products.every(
+    (p) => p.description === products[0]?.description,
+  );
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-      {products.map((product) => {
-        const card = (
-          <>
-            <div className="relative aspect-[5/4] bg-secondary">
-              <Image
-                src={product.imageUrl}
-                alt=""
-                fill
-                sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw"
-                className="object-contain p-3 transition group-hover:scale-105"
-              />
-            </div>
-            <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-              <h3 className="font-sans text-sm font-semibold leading-snug tracking-normal">
-                {product.name}
-              </h3>
-              <p className="hidden text-xs leading-relaxed text-muted-foreground sm:line-clamp-2">
-                {product.description}
-              </p>
-              <div className="mt-auto flex items-center justify-between pt-2">
-                <span className="text-sm font-semibold">
-                  {formatCurrency(product.price)}
-                </span>
+    <div style={{ "--n": headers.length } as React.CSSProperties}>
+      {products.length > 1 && sameDescription && (
+        <p className="mb-3 text-muted-foreground">{products[0].description}</p>
+      )}
+      <div
+        aria-hidden
+        className="grid grid-cols-[1fr_repeat(var(--n),62px)_28px] gap-1 border-b-2 border-foreground pb-1.5 text-right text-xs font-semibold text-muted-foreground"
+      >
+        <span />
+        {headers.map((header) => (
+          <span key={header}>{header}</span>
+        ))}
+        <span />
+      </div>
+      <ul>
+        {products.map((product) => {
+          const sizes = sizesOf(product);
+          const prices = sizes.length
+            ? sizes.map((size) => ({
+                value: product.price + size.price,
+                // e.g. the Gourmet's middle cup is 550 ml, not 500 ml.
+                note:
+                  columns.length && !columns.includes(size.name)
+                    ? size.name
+                    : null,
+              }))
+            : [{ value: product.price, note: null }];
+          const row = (
+            <>
+              <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap text-[17px] font-extrabold after:h-0 after:flex-1 after:-translate-y-1 after:border-b-2 after:border-dotted after:border-[#D9AFC4]">
+                {shortName(product.name)}
+              </span>
+              {headers.map((_, i) => {
+                const price = prices[i];
+                return (
+                  <span
+                    key={i}
+                    className="relative whitespace-nowrap text-right font-display text-lg"
+                  >
+                    {price && (
+                      <>
+                        <small className="mr-0.5 font-sans text-[11px] font-extrabold text-muted-foreground">
+                          R$
+                        </small>
+                        {reais(price.value)}
+                        {price.note && (
+                          // Out of the flow, so the row keeps its height and the "+" stays aligned.
+                          <small className="absolute right-0 top-full font-sans text-[10px] leading-none text-muted-foreground">
+                            {price.note}
+                          </small>
+                        )}
+                      </>
+                    )}
+                  </span>
+                );
+              })}
+              <span
+                aria-hidden
+                className={cn(
+                  "grid h-7 w-7 place-items-center self-center rounded-full text-lg font-extrabold leading-none",
+                  product.isAvailable && "bg-primary text-primary-foreground",
+                )}
+              >
+                {product.isAvailable ? "+" : ""}
+              </span>
+              {(!sameDescription ||
+                products.length === 1 ||
+                !product.isAvailable) && (
                 <span
-                  aria-hidden
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-highlight text-highlight-foreground"
+                  className={cn(
+                    "col-span-full -mt-0.5 text-sm",
+                    product.isAvailable
+                      ? "text-muted-foreground"
+                      : "font-semibold text-destructive",
+                  )}
                 >
-                  <PlusIcon className="h-4 w-4" />
+                  {product.isAvailable ? product.description : "Esgotado hoje"}
                 </span>
-              </div>
-            </div>
-          </>
-        );
-        return product.isAvailable ? (
-          <Link
-            key={product.id}
-            href={`/${slug}/menu/${product.id}?${query}`}
-            className="group flex flex-col overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {card}
-          </Link>
-        ) : (
-          <div
-            key={product.id}
-            aria-disabled
-            className="relative flex flex-col overflow-hidden rounded-3xl bg-card opacity-60 ring-1 ring-border grayscale"
-          >
-            <span className="absolute right-3 top-3 z-10 rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background">
-              Esgotado
-            </span>
-            {card}
-          </div>
-        );
-      })}
+              )}
+            </>
+          );
+          const className =
+            "grid w-full grid-cols-[1fr_repeat(var(--n),62px)_28px] items-baseline gap-1 py-3";
+          return (
+            <li key={product.id} className="border-b border-border">
+              {product.isAvailable ? (
+                <Link
+                  href={`/${slug}/menu/${product.id}?${query}`}
+                  aria-label={`${product.name}, ${prices.map((p) => "R$ " + reais(p.value)).join(" / ")}`}
+                  className={cn(
+                    className,
+                    "rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary",
+                  )}
+                >
+                  {row}
+                </Link>
+              ) : (
+                <div aria-disabled className={cn(className, "opacity-50")}>
+                  {row}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 };

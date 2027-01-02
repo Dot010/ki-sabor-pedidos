@@ -6,21 +6,30 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
 import {
+  deliverySteps,
   orderStatusDisplay,
   orderSteps,
   toneClassName,
 } from "@/helpers/order-status";
+import {
+  formatPesos,
+  PAYMENT_METHOD_LABELS,
+  statusLabelFor,
+} from "@/helpers/payment";
 import { RESTAURANT_TIME_ZONE } from "@/helpers/restaurant-time";
 import { cn } from "@/lib/utils";
 
 import { forgetCustomer } from "../actions/customer";
+import { ORDER_PRIVATE_FIELDS } from "../private-fields";
 
 interface OrderListProps {
   slug: string;
   orders: Array<
     Prisma.OrderGetPayload<{
+      omit: typeof ORDER_PRIVATE_FIELDS;
       include: {
         orderProducts: {
           include: {
@@ -44,7 +53,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 const OrderList = ({ slug, orders }: OrderListProps) => {
   const router = useRouter();
-  const handleChangeCpf = async () => {
+  const handleChangePhone = async () => {
     await forgetCustomer();
     router.refresh();
   };
@@ -69,15 +78,17 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
           variant="outline"
           size="sm"
           className="rounded-full"
-          onClick={handleChangeCpf}
+          onClick={handleChangePhone}
         >
-          Trocar CPF
+          Trocar número
         </Button>
       </div>
 
       {orders.length === 0 ? (
         <div className="mt-8 rounded-3xl bg-card p-8 text-center shadow-sm ring-1 ring-border">
-          <p className="font-medium">Nenhum pedido encontrado para este CPF.</p>
+          <p className="font-medium">
+            Nenhum pedido encontrado para este número.
+          </p>
           <Button asChild className="mt-4 rounded-full">
             <Link href={`/${slug}`}>Fazer um pedido</Link>
           </Button>
@@ -86,32 +97,64 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {orders.map((order) => {
             const status = orderStatusDisplay[order.status];
+            const isDelivery = order.consumptionMethod === "DELIVERY";
+            // Delivery orders aren't picked up at the counter.
+            const statusLabel =
+              isDelivery && order.status === "READY"
+                ? "Pronto, logo sai pra entrega"
+                : statusLabelFor(
+                    order.status,
+                    order.paymentMethod,
+                    status.label,
+                  );
+            const payOnDelivery = order.paymentMethod !== "ONLINE";
+            // A ready delivery order is still in the shop: not on its way yet.
+            const step =
+              isDelivery && order.status === "READY" ? 2 : status.step;
+            const steps = isDelivery ? deliverySteps : orderSteps;
+            const isHighlighted =
+              order.status === "READY" || order.status === "OUT_FOR_DELIVERY";
             return (
               <article
                 key={order.id}
                 className={cn(
-                  "flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border",
-                  order.status === "READY" && "ring-2 ring-success",
+                  "ticket-top flex flex-col gap-4 rounded-md bg-card px-5 pb-5 pt-6 shadow-[0_2px_0_hsl(var(--border))]",
+                  isHighlighted && "outline outline-2 outline-success",
                 )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Ficha de senha: o número grande é o que a TV chama */}
+                <div className="text-center">
+                  <p className="font-display text-lg text-primary">
+                    mundo Ki Sabor
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {isDelivery ? "Teu pedido" : "Tua senha"}
+                  </p>
+                  <p className="font-display text-7xl leading-[0.9] text-foreground">
+                    {String(order.id).padStart(3, "0")}
+                  </p>
                   <span
                     className={cn(
-                      "rounded-full px-3 py-1 text-xs font-semibold",
+                      "mt-3 inline-block rounded-md px-3 py-1 text-xs font-semibold",
                       toneClassName[status.tone],
                     )}
                   >
-                    {status.label}
+                    {statusLabel}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     Pedido #{order.id} ·{" "}
                     {dateFormatter.format(new Date(order.createdAt))}
-                  </span>
+                  </p>
                 </div>
+                <hr className="border-t-2 border-dashed border-border" />
 
-                {order.status === "READY" && (
+                {isHighlighted && (
                   <p className="font-display text-lg font-bold text-success">
-                    Seu pedido está pronto! Retire no balcão.
+                    {order.status === "OUT_FOR_DELIVERY"
+                      ? "Teu pedido saiu pra entrega e está a caminho!"
+                      : isDelivery
+                        ? "Teu pedido está pronto e logo sai pra entrega!"
+                        : "Teu pedido está pronto! Mostra a senha no balcão."}
                   </p>
                 )}
 
@@ -120,8 +163,11 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                     className="grid grid-cols-3 gap-2"
                     aria-label="Andamento do pedido"
                   >
-                    {orderSteps.map((label, index) => {
-                      const done = index < status.step;
+                    {steps.map((stepLabel, index) => {
+                      // Paid to the courier: the first step is "received".
+                      const label =
+                        index === 0 && payOnDelivery ? "Recebido" : stepLabel;
+                      const done = index < step;
                       return (
                         <li
                           key={label}
@@ -171,11 +217,32 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                   ))}
                 </ul>
 
+                {payOnDelivery && (
+                  <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900">
+                    {PAYMENT_METHOD_LABELS[order.paymentMethod]}:{" "}
+                    <strong>
+                      {order.cashCurrency === "UYU" && order.totalInPesos
+                        ? formatPesos(order.totalInPesos)
+                        : formatCurrency(order.total)}
+                    </strong>
+                    {order.changeFor &&
+                      ` · troco pra ${
+                        order.cashCurrency === "UYU"
+                          ? formatPesos(order.changeFor)
+                          : formatCurrency(order.changeFor)
+                      }`}
+                  </p>
+                )}
+                {order.deliveryFee > 0 && (
+                  <p className="flex justify-between text-sm text-muted-foreground">
+                    <span>Taxa de entrega</span>
+                    <span>{formatCurrency(order.deliveryFee)}</span>
+                  </p>
+                )}
                 <div className="mt-auto flex items-center justify-between border-t pt-3 text-sm">
                   <span className="text-muted-foreground">
-                    {order.consumptionMethod === "DINE_IN"
-                      ? "Comer aqui"
-                      : "Para levar"}
+                    {CONSUMPTION_METHOD_LABELS[order.consumptionMethod]}
+                    {order.deliveryZone && ` · ${order.deliveryZone}`}
                   </span>
                   <span className="font-semibold">
                     {formatCurrency(order.total)}

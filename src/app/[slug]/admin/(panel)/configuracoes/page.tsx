@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 
+import DeliverySettings from "../../components/delivery-settings";
 import SettingsForm from "../../components/settings-form";
 
 interface SettingsPageProps {
@@ -14,7 +15,10 @@ const SettingsPage = async ({ params }: SettingsPageProps) => {
   const { restaurantId } = await requireAdmin(slug);
   const restaurant = await db.restaurant.findUnique({
     where: { id: restaurantId },
-    include: { openingHours: true },
+    include: {
+      openingHours: true,
+      deliveryZones: { select: { name: true, city: true, fee: true } },
+    },
   });
   if (!restaurant) return notFound();
 
@@ -33,6 +37,27 @@ const SettingsPage = async ({ params }: SettingsPageProps) => {
         description={restaurant.description}
         openingHours={restaurant.openingHours}
       />
+      <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border sm:p-6">
+        <div>
+          <h2 className="text-lg font-bold">Delivery</h2>
+          <p className="text-sm text-muted-foreground">
+            Bairros de Livramento e Rivera, taxas, pedido mínimo e pagamento na
+            entrega.
+          </p>
+        </div>
+        <DeliverySettings
+          slug={slug}
+          offersDelivery={restaurant.offersDelivery}
+          offersTakeaway={restaurant.offersTakeaway}
+          offersDineIn={restaurant.offersDineIn}
+          deliveryMinimum={restaurant.deliveryMinimum}
+          acceptsCashOnDelivery={restaurant.acceptsCashOnDelivery}
+          acceptsCardOnDelivery={restaurant.acceptsCardOnDelivery}
+          pesoRate={restaurant.pesoRate}
+          whatsapp={restaurant.whatsapp}
+          zones={restaurant.deliveryZones}
+        />
+      </section>
     </div>
   );
 };

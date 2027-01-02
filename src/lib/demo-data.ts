@@ -245,6 +245,43 @@ const optionGroupsFor = (
   return groups;
 };
 
+// Neighbourhoods on both sides of the border, with example fees in cents
+// until the shop sends its own list. The shop edits them in the admin panel.
+const deliveryZones: { city: string; fees: Record<string, number> }[] = [
+  {
+    city: "Sant'Ana do Livramento",
+    fees: {
+      Centro: 500,
+      Divisa: 500,
+      Registro: 600,
+      "São Paulo": 700,
+      Jardins: 700,
+      "Morada da Colina": 700,
+      "Parque das Águas": 800,
+      "Vila Julieta": 800,
+      "Simon Bolívar": 800,
+      "Morada de Fátima": 800,
+      "São José": 800,
+      Tabatinga: 900,
+      Queirolo: 900,
+      "Nova Livramento": 900,
+    },
+  },
+  {
+    city: "Rivera",
+    fees: {
+      Centro: 700,
+      "La Colina": 800,
+      "Santa Isabel": 900,
+      "Santa Teresa": 900,
+      "33 Orientales": 900,
+      "Cerro del Estado": 1000,
+      "Cerro Bella Vista": 1000,
+      Lagunón: 1000,
+    },
+  },
+];
+
 /**
  * Deletes every restaurant (and, in cascade, its menu and orders) and creates
  * the Mundo Ki Sabor shop from scratch.
@@ -263,9 +300,25 @@ export const resetDemoData = async (
           name: "Mundo Ki Sabor",
           slug: "kisabor",
           description:
-            "Sorvetes, açaí e milkshakes. Monta no celular e retira sem fila.",
+            "Sorvetes, açaí e milkshakes. Pede pelo celular e recebe em casa.",
           avatarImageUrl: "/kisabor/logo.svg",
           coverImageUrl: "/kisabor/cover.svg",
+          // Delivery and pick-up; "Comer aqui" is for a kiosk in the shop.
+          offersDelivery: true,
+          offersTakeaway: true,
+          offersDineIn: false,
+          deliveryMinimum: 2000,
+          // Cash in reais or pesos, or the card machine. Example rate.
+          acceptsCashOnDelivery: true,
+          acceptsCardOnDelivery: true,
+          pesoRate: 720,
+          // The WhatsApp on the shop's Instagram.
+          whatsapp: "555536214127",
+          deliveryZones: {
+            create: deliveryZones.flatMap(({ city, fees }) =>
+              Object.entries(fees).map(([name, fee]) => ({ name, city, fee })),
+            ),
+          },
         },
       });
 
