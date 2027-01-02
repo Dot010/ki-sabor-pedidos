@@ -6,6 +6,7 @@ import CheckoutSuccess from "./components/checkout-success";
 import OrderList from "./components/order-list";
 import OrderStatusNotifier from "./components/order-status-notifier";
 import PhoneForm from "./components/phone-form";
+import { ORDER_PRIVATE_FIELDS } from "./private-fields";
 
 interface OrdersPageProps {
   params: Promise<{ slug: string }>;
@@ -33,6 +34,9 @@ const OrdersPage = async ({ params, searchParams }: OrdersPageProps) => {
       customerPhone: phone,
       restaurant: { slug },
     },
+    // Anyone who types a number can open this page, so the address and the
+    // phone itself never reach the browser: only items, status and bairro.
+    omit: ORDER_PRIVATE_FIELDS,
     include: {
       orderProducts: {
         include: {
@@ -54,7 +58,11 @@ const OrdersPage = async ({ params, searchParams }: OrdersPageProps) => {
       {success}
       <AutoRefresh seconds={5} enabled={hasActiveOrder} />
       <OrderStatusNotifier
-        orders={orders.map(({ id, status }) => ({ id, status }))}
+        orders={orders.map(({ id, status, consumptionMethod }) => ({
+          id,
+          status,
+          consumptionMethod,
+        }))}
       />
       <OrderList slug={slug} orders={orders} />
     </>

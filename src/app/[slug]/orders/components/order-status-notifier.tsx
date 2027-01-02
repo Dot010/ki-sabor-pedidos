@@ -1,11 +1,15 @@
 "use client";
 
-import { OrderStatus } from "@prisma/client";
+import { ConsumptionMethod, OrderStatus } from "@prisma/client";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 interface OrderStatusNotifierProps {
-  orders: Array<{ id: number; status: OrderStatus }>;
+  orders: Array<{
+    id: number;
+    status: OrderStatus;
+    consumptionMethod: ConsumptionMethod;
+  }>;
 }
 
 // Compares each refresh with the previous one and tells the customer when
@@ -23,9 +27,12 @@ const OrderStatusNotifier = ({ orders }: OrderStatusNotifierProps) => {
       const was = before.get(order.id);
       if (!was || was === order.status) continue;
       if (order.status === "READY") {
-        toast.success(`Pedido #${order.id} pronto! Retire no balcão.`, {
-          duration: 10_000,
-        });
+        toast.success(
+          order.consumptionMethod === "DELIVERY"
+            ? `Pedido #${order.id} pronto! Logo sai pra entrega.`
+            : `Pedido #${order.id} pronto! Retire no balcão.`,
+          { duration: 10_000 },
+        );
         navigator.vibrate?.([200, 100, 200]);
       } else if (order.status === "PAYMENT_CONFIRMED") {
         toast.success(`Pagamento do pedido #${order.id} confirmado.`);

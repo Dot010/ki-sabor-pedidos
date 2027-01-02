@@ -9,7 +9,7 @@ import { Toaster } from "@/components/ui/sonner";
 export const metadata: Metadata = {
   title: { default: "Mundo Ki Sabor", template: "%s | Mundo Ki Sabor" },
   description:
-    "Sorvetes, açaí e milkshakes em Sant'Ana do Livramento. Monta o teu pedido no celular, paga por Pix ou cartão e retira sem fila.",
+    "Sorvetes, açaí e milkshakes em Sant'Ana do Livramento e Rivera. Monta o teu pedido no celular e recebe em casa ou retira na loja.",
 };
 
 export default function RootLayout({

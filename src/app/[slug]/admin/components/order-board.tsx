@@ -5,7 +5,9 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
+import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 import { advanceOrder } from "../actions/orders";
@@ -97,9 +99,25 @@ const Ticket = ({
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
-        {order.consumptionMethod === "DINE_IN" ? "Comer aqui" : "Para levar"} ·{" "}
-        {order.customerName}
+        <span
+          className={cn(
+            order.consumptionMethod === "DELIVERY" && "font-bold text-primary",
+          )}
+        >
+          {CONSUMPTION_METHOD_LABELS[order.consumptionMethod]}
+        </span>{" "}
+        · {order.customerName} · {formatPhone(order.customerPhone)}
       </p>
+      {order.consumptionMethod === "DELIVERY" && (
+        <address className="rounded-xl bg-secondary px-3 py-2 text-sm not-italic">
+          <span className="font-semibold">{order.deliveryAddress}</span>
+          {order.deliveryComplement && `, ${order.deliveryComplement}`}
+          <span className="block text-xs text-muted-foreground">
+            {order.deliveryZone} · {order.deliveryCity}
+            {order.deliveryReference && ` · ${order.deliveryReference}`}
+          </span>
+        </address>
+      )}
       <ul className="flex flex-col gap-2 text-sm">
         {order.orderProducts.map((item) => (
           <li key={item.id} className="flex gap-2">
@@ -125,6 +143,11 @@ const Ticket = ({
       <div className="flex items-center justify-between gap-2 border-t pt-3">
         <span className="text-sm font-semibold">
           {formatCurrency(order.total)}
+          {order.deliveryFee > 0 && (
+            <span className="block text-xs font-normal text-muted-foreground">
+              com entrega {formatCurrency(order.deliveryFee)}
+            </span>
+          )}
         </span>
         <Button
           size="sm"

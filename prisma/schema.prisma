@@ -14,21 +14,31 @@ datasource db {
 }
 
 model Restaurant {
-  id             String         @id @default(uuid())
-  name           String
-  slug           String         @unique
-  description    String
-  avatarImageUrl String
-  coverImageUrl  String
+  id              String         @id @default(uuid())
+  name            String
+  slug            String         @unique
+  description     String
+  avatarImageUrl  String
+  coverImageUrl   String
   // When true the menu stays visible but new orders are refused.
-  isPaused       Boolean        @default(false)
-  menuCategories MenuCategory[]
-  products       Product[]
-  orders         Order[]
-  users          User[]
-  openingHours   OpeningHours[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  isPaused        Boolean        @default(false)
+  // Ways of ordering the shop offers. The home page only shows these.
+  offersDelivery  Boolean        @default(true)
+  offersTakeaway  Boolean        @default(true)
+  offersDineIn    Boolean        @default(false)
+  // Smallest subtotal (in cents) accepted for delivery; 0 means no minimum.
+  deliveryMinimum Int            @default(0)
+  // The shop's WhatsApp (digits with country code, see src/lib/phone.ts),
+  // offered when a customer's neighbourhood isn't on the delivery list.
+  whatsapp        String?
+  deliveryZones   DeliveryZone[]
+  menuCategories  MenuCategory[]
+  products        Product[]
+  orders          Order[]
+  users           User[]
+  openingHours    OpeningHours[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 }
 
 model MenuCategory {
@@ -61,18 +71,26 @@ model Product {
 }
 
 model Order {
-  id                Int               @id @default(autoincrement())
-  total             Int
-  status            OrderStatus
-  consumptionMethod ConsumptionMethod
-  restaurant        Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  restaurantId      String
-  orderProducts     OrderProduct[]
-  customerName      String
+  id                 Int               @id @default(autoincrement())
+  total              Int
+  status             OrderStatus
+  consumptionMethod  ConsumptionMethod
+  restaurant         Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId       String
+  orderProducts      OrderProduct[]
+  customerName       String
   // WhatsApp with country code, digits only (see src/lib/phone.ts).
-  customerPhone     String
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  customerPhone      String
+  // Delivery orders only. The zone is copied by name, so editing or removing
+  // a zone later doesn't change past orders. `total` already includes the fee.
+  deliveryFee        Int               @default(0)
+  deliveryZone       String?
+  deliveryCity       String?
+  deliveryAddress    String?
+  deliveryComplement String?
+  deliveryReference  String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 }
 
 model OrderProduct {
@@ -170,4 +188,20 @@ enum OrderStatus {
 enum ConsumptionMethod {
   TAKEAWAY
   DINE_IN
+  DELIVERY
+}
+
+// A neighbourhood the shop delivers to, with its fee in cents. Cities are
+// "Sant'Ana do Livramento" (Brazil) or "Rivera" (Uruguay).
+model DeliveryZone {
+  id           String     @id @default(uuid())
+  name         String
+  city         String
+  fee          Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurantId String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([restaurantId, city, name])
 }

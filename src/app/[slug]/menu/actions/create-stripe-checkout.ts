@@ -86,19 +86,36 @@ export const createStripeCheckout = async (
       // dashboard (card, Pix, boleto...), so turning Pix on needs no deploy.
       metadata,
       payment_intent_data: { metadata },
-      line_items: order.orderProducts.map((orderProduct) => ({
-        quantity: orderProduct.quantity,
-        price_data: {
-          currency: "brl",
-          unit_amount: orderProduct.price,
-          product_data: {
-            name: orderProduct.product.name,
-            // Stripe rejects an empty description, so leave it out instead.
-            description: describeItem(orderProduct) || undefined,
-            images: toStripeImage(orderProduct.product.imageUrl, origin),
+      line_items: [
+        ...order.orderProducts.map((orderProduct) => ({
+          quantity: orderProduct.quantity,
+          price_data: {
+            currency: "brl",
+            unit_amount: orderProduct.price,
+            product_data: {
+              name: orderProduct.product.name,
+              // Stripe rejects an empty description, so leave it out instead.
+              description: describeItem(orderProduct) || undefined,
+              images: toStripeImage(orderProduct.product.imageUrl, origin),
+            },
           },
-        },
-      })),
+        })),
+        // The delivery fee is its own line, so the customer sees it on Stripe.
+        ...(order.deliveryFee > 0
+          ? [
+              {
+                quantity: 1,
+                price_data: {
+                  currency: "brl",
+                  unit_amount: order.deliveryFee,
+                  product_data: {
+                    name: `Taxa de entrega · ${order.deliveryZone}`,
+                  },
+                },
+              },
+            ]
+          : []),
+      ],
       success_url: `${origin}/${slug}/orders?checkout=success`,
       cancel_url: `${origin}/${slug}/menu?consumptionMethod=${order.consumptionMethod}`,
     });

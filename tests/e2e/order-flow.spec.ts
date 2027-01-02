@@ -44,7 +44,7 @@ test("a customer builds an açaí, pays and picks it up", async ({
 
   // Customer: build the açaí.
   await page.goto(`/${SLUG}`);
-  await page.getByRole("link", { name: /Para levar/ }).click();
+  await page.getByRole("link", { name: /Retirar na loja/ }).click();
   await page.getByRole("link", { name: /Açaí do teu jeito/ }).click();
 
   await page.getByRole("button", { name: /700 ml/ }).click();
@@ -113,6 +113,63 @@ test("a customer builds an açaí, pays and picks it up", async ({
   await page.reload();
   await expect(card.getByText("Pronto para retirar")).toBeVisible();
   await expect(card).toContainText("Teu pedido está pronto!");
+});
+
+test("a delivery order carries the address to the kitchen only", async ({
+  page,
+  browser,
+}) => {
+  await page.goto(`/${SLUG}`);
+  await page.getByRole("link", { name: /Delivery/ }).click();
+  await page.getByRole("link", { name: /Açaí do teu jeito/ }).click();
+  await page.getByRole("button", { name: /700 ml/ }).click();
+  // R$ 12,00 + 700 ml R$ 16,00 = R$ 28,00, above the R$ 20,00 minimum.
+  await page.getByRole("button", { name: /Adicionar · R\$\s28,00/ }).click();
+
+  await page.getByRole("button", { name: "Finalizar pedido" }).click();
+  await page.getByLabel("Teu nome").fill("Cliente Rivera");
+  await page.getByLabel("País do número").selectOption("UY");
+  await page.getByLabel("Teu WhatsApp").fill("099 123 456");
+  await page.getByLabel("Bairro").selectOption({ label: "Centro · R$ 7,00" });
+  await page.getByLabel("Rua e número").fill("Sarandí 555");
+  await page.getByLabel("Referência (opcional)").fill("Frente à praça");
+  // Subtotal R$ 28,00 + Centro (Rivera) R$ 7,00.
+  await expect(page.getByText("R$ 35,00")).toBeVisible();
+  await page.getByRole("button", { name: "Finalizar", exact: true }).click();
+  await expect(
+    page.getByText(/Não foi possível iniciar o pagamento/),
+  ).toBeVisible({ timeout: 30_000 });
+
+  // The customer sees the bairro and the fee, but never the address.
+  await page.goto(`/${SLUG}/orders`);
+  const card = page.getByRole("article").first();
+  await expect(card).toContainText("Delivery · Centro");
+  await expect(card).toContainText("Taxa de entrega");
+  await expect(card).toContainText("R$ 35,00");
+  await expect(page.getByText("Sarandí 555")).toHaveCount(0);
+  const orderId = Number(
+    (await card.getByText(/Pedido #\d+/).textContent())?.match(/#(\d+)/)?.[1],
+  );
+  await confirmPayment(page, orderId);
+
+  // The kitchen gets the address and the customer's WhatsApp.
+  const admin = await browser.newContext({ storageState: ADMIN_STATE });
+  const kitchen = await admin.newPage();
+  await kitchen.goto(`/${SLUG}/admin`);
+  const ticket = kitchen
+    .getByRole("region", { name: "Pagos, aguardando" })
+    .getByRole("article")
+    .filter({ hasText: `#${orderId}` });
+  await expect(ticket).toContainText("Sarandí 555");
+  await expect(ticket).toContainText("Centro · Rivera · Frente à praça");
+  await expect(ticket).toContainText("+598 99 123 456");
+
+  // Delivery orders are not called on the counter TV.
+  await kitchen.goto(`/${SLUG}/telao`);
+  await expect(kitchen.getByText(String(orderId), { exact: true })).toHaveCount(
+    0,
+  );
+  await admin.close();
 });
 
 test("the webhook rejects unsigned requests", async ({ request }) => {

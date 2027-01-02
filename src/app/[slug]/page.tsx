@@ -105,21 +105,36 @@ const RestaurantPage = async ({ params }: RestaurantPageProps) => {
           </p>
         </div>
 
+        {/* Delivery comes first and big; the others only if the shop offers them. */}
         <div className="grid grid-cols-2 gap-3">
-          <ConsumptionMethodOption
-            slug={slug}
-            option="TAKEAWAY"
-            label="Para levar"
-            hint="Copo com tampa, retira no balcão"
-            imageUrl="/kisabor/take-away.svg"
-          />
-          <ConsumptionMethodOption
-            slug={slug}
-            option="DINE_IN"
-            label="Comer aqui"
-            hint="Pega no balcão e come na loja"
-            imageUrl="/kisabor/dine-in.svg"
-          />
+          {restaurant.offersDelivery && (
+            <ConsumptionMethodOption
+              slug={slug}
+              option="DELIVERY"
+              label="Delivery"
+              hint="Recebe em casa, em Livramento ou em Rivera"
+              imageUrl="/kisabor/delivery.svg"
+              featured
+            />
+          )}
+          {restaurant.offersTakeaway && (
+            <ConsumptionMethodOption
+              slug={slug}
+              option="TAKEAWAY"
+              label="Retirar na loja"
+              hint="Copo com tampa, pega no balcão"
+              imageUrl="/kisabor/take-away.svg"
+            />
+          )}
+          {restaurant.offersDineIn && (
+            <ConsumptionMethodOption
+              slug={slug}
+              option="DINE_IN"
+              label="Comer aqui"
+              hint="Pega no balcão e come na loja"
+              imageUrl="/kisabor/dine-in.svg"
+            />
+          )}
         </div>
 
         {isDemoMode() && (

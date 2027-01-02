@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
 import {
   orderStatusDisplay,
@@ -16,11 +17,13 @@ import { RESTAURANT_TIME_ZONE } from "@/helpers/restaurant-time";
 import { cn } from "@/lib/utils";
 
 import { forgetCustomer } from "../actions/customer";
+import { ORDER_PRIVATE_FIELDS } from "../private-fields";
 
 interface OrderListProps {
   slug: string;
   orders: Array<
     Prisma.OrderGetPayload<{
+      omit: typeof ORDER_PRIVATE_FIELDS;
       include: {
         orderProducts: {
           include: {
@@ -88,6 +91,14 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {orders.map((order) => {
             const status = orderStatusDisplay[order.status];
+            const isDelivery = order.consumptionMethod === "DELIVERY";
+            // Delivery orders aren't picked up at the counter.
+            const statusLabel =
+              isDelivery && order.status === "READY"
+                ? "Pronto, logo sai pra entrega"
+                : isDelivery && order.status === "FINISHED"
+                  ? "Saiu pra entrega"
+                  : status.label;
             return (
               <article
                 key={order.id}
@@ -103,7 +114,7 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                     mundo Ki Sabor
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Tua senha
+                    {isDelivery ? "Teu pedido" : "Tua senha"}
                   </p>
                   <p className="font-display text-7xl leading-[0.9] text-foreground">
                     {String(order.id).padStart(3, "0")}
@@ -114,7 +125,7 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                       toneClassName[status.tone],
                     )}
                   >
-                    {status.label}
+                    {statusLabel}
                   </span>
                   <p className="mt-2 text-xs text-muted-foreground">
                     Pedido #{order.id} ·{" "}
@@ -125,7 +136,9 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
 
                 {order.status === "READY" && (
                   <p className="font-display text-lg font-bold text-success">
-                    Teu pedido está pronto! Mostra a senha no balcão.
+                    {isDelivery
+                      ? "Teu pedido está pronto e logo sai pra entrega!"
+                      : "Teu pedido está pronto! Mostra a senha no balcão."}
                   </p>
                 )}
 
@@ -185,11 +198,16 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                   ))}
                 </ul>
 
+                {order.deliveryFee > 0 && (
+                  <p className="flex justify-between text-sm text-muted-foreground">
+                    <span>Taxa de entrega</span>
+                    <span>{formatCurrency(order.deliveryFee)}</span>
+                  </p>
+                )}
                 <div className="mt-auto flex items-center justify-between border-t pt-3 text-sm">
                   <span className="text-muted-foreground">
-                    {order.consumptionMethod === "DINE_IN"
-                      ? "Comer aqui"
-                      : "Para levar"}
+                    {CONSUMPTION_METHOD_LABELS[order.consumptionMethod]}
+                    {order.deliveryZone && ` · ${order.deliveryZone}`}
                   </span>
                   <span className="font-semibold">
                     {formatCurrency(order.total)}

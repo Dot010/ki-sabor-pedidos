@@ -18,7 +18,7 @@ test("visitors reach the kitchen panel in one click", async ({ page }) => {
 });
 
 test("checkout can be filled with test data", async ({ page }) => {
-  await page.goto(`/${SLUG}/menu?consumptionMethod=DINE_IN`);
+  await page.goto(`/${SLUG}/menu?consumptionMethod=TAKEAWAY`);
   await page.getByRole("link", { name: /Açaí do teu jeito/ }).click();
   await page.getByRole("button", { name: /Adicionar ·/ }).click();
   await page.getByRole("button", { name: "Finalizar pedido" }).click();

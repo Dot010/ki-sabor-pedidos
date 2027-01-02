@@ -25,11 +25,12 @@ O projeto é construído em partes, uma branch por parte:
 
 ## Cardápio
 
-O seed cria a **Mundo Ki Sabor** com o cardápio do Instagram da loja: monta o teu açaí (300, 500 e 700 ml), os combos Clássico, Ki Sabor, Gourmet e Tropical, 13 milkshakes (440 e 550 ml) e 8 sorvetes especiais. Os preços dos adicionais são de exemplo até a loja confirmar. As ilustrações são originais, em SVG, e ficam em `public/kisabor`.
+O seed cria a **Mundo Ki Sabor** com o cardápio do Instagram da loja: monta o teu açaí (300, 500 e 700 ml), os combos Clássico, Ki Sabor, Gourmet e Tropical, 13 milkshakes (440 e 550 ml) e 8 sorvetes especiais. Os preços dos adicionais e as taxas de entrega por bairro são de exemplo até a loja confirmar. As ilustrações são originais, em SVG, e ficam em `public/kisabor`.
 
 ## Funcionalidades
 
-- Escolha entre comer no local ou levar
+- Delivery em Sant'Ana do Livramento e Rivera: o cliente escolhe o bairro, vê a taxa na hora e informa rua, número, complemento e referência. Pedido mínimo opcional e link pro WhatsApp da loja se o bairro não estiver na lista
+- Também retirar na loja e, com totem, comer aqui. A loja liga e desliga cada opção no painel
 - Cardápio por categorias, página de produto e sacola salva no navegador
 - Monta o teu açaí: tamanho, adicionais com preço e limite de escolhas, observação e prévia em 3D (three.js + GSAP)
 - Checkout com nome e WhatsApp, do Brasil (+55) ou do Uruguai (+598)
@@ -51,7 +52,7 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 
 ### Telão de senhas (`/kisabor/telao`)
 
-- Números em preparo e prontos para retirar, para uma TV no balcão
+- Números em preparo e prontos para retirar, para uma TV no balcão (pedidos de delivery não aparecem)
 - Destaque e aviso sonoro (após um toque em "Ativar som") quando um pedido fica pronto
 
 ### Painel do restaurante (`/kisabor/admin`)
@@ -59,7 +60,7 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 - Login com senha (hash scrypt) e sessão em cookie assinado (JWT)
 - Quadro de pedidos pagos: Pagos → Em preparo → Prontos → Entregue, com atualização automática
 - Cardápio: marcar produtos como esgotados e editar nome, descrição e preço
-- Configurações: pausar pedidos, dados da loja e horário de funcionamento por dia
+- Configurações: pausar pedidos, dados da loja, horário de funcionamento por dia e delivery (bairros e taxas de Livramento e Rivera, pedido mínimo, WhatsApp da loja e quais opções de pedido ficam ligadas)
 
 ## Decisões técnicas
 

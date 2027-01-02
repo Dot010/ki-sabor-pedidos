@@ -6,6 +6,7 @@ import { db } from "@/lib/prisma";
 
 import RestaurantCategories from "../components/categories";
 import RestaurantHeader from "./components/header";
+import { DeliveryProvider } from "./contexts/delivery";
 
 interface RestaurantMenuPageProps {
   params: Promise<{ slug: string }>;
@@ -36,6 +37,9 @@ const RestaurantMenuPage = async ({
     where: { slug },
     include: {
       openingHours: true,
+      deliveryZones: {
+        select: { id: true, name: true, city: true, fee: true },
+      },
       menuCategories: {
         orderBy: { createdAt: "asc" },
         include: {
@@ -57,6 +61,15 @@ const RestaurantMenuPage = async ({
   if (!restaurant) {
     return notFound();
   }
+  // A way of ordering the shop switched off in the panel (or an old link).
+  const offered = {
+    DELIVERY: restaurant.offersDelivery,
+    TAKEAWAY: restaurant.offersTakeaway,
+    DINE_IN: restaurant.offersDineIn,
+  };
+  if (!offered[method]) {
+    redirect(`/${slug}`);
+  }
   const openStatus = getOpenStatus(restaurant.openingHours);
   // Shown in the cart instead of letting the customer reach checkout.
   const orderingBlockedMessage = restaurant.isPaused
@@ -66,25 +79,34 @@ const RestaurantMenuPage = async ({
       : null;
 
   return (
-    <div className="min-h-dvh">
-      <RestaurantHeader
-        restaurant={restaurant}
-        consumptionMethod={method}
-        status={
-          restaurant.isPaused
-            ? { label: "Pedidos pausados", tone: "warning" }
-            : {
-                label: openStatus.label,
-                tone: openStatus.isOpen ? "open" : "closed",
-              }
-        }
-      />
-      <RestaurantCategories
-        restaurant={restaurant}
-        consumptionMethod={method}
-        orderingBlockedMessage={orderingBlockedMessage}
-      />
-    </div>
+    <DeliveryProvider
+      value={{
+        consumptionMethod: method,
+        zones: restaurant.deliveryZones,
+        minimum: restaurant.deliveryMinimum,
+        whatsapp: restaurant.whatsapp,
+      }}
+    >
+      <div className="min-h-dvh">
+        <RestaurantHeader
+          restaurant={restaurant}
+          consumptionMethod={method}
+          status={
+            restaurant.isPaused
+              ? { label: "Pedidos pausados", tone: "warning" }
+              : {
+                  label: openStatus.label,
+                  tone: openStatus.isOpen ? "open" : "closed",
+                }
+          }
+        />
+        <RestaurantCategories
+          restaurant={restaurant}
+          consumptionMethod={method}
+          orderingBlockedMessage={orderingBlockedMessage}
+        />
+      </div>
+    </DeliveryProvider>
   );
 };
 

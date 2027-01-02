@@ -3,6 +3,8 @@ import { ChevronLeftIcon, ScrollTextIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
+
 interface RestaurantHeaderProps {
   restaurant: Pick<
     Restaurant,
@@ -16,11 +18,6 @@ const statusClassName = {
   open: "text-[#7EE2AE]",
   closed: "text-[#D6B3CB]",
   warning: "text-highlight",
-};
-
-const consumptionMethodLabel: Record<ConsumptionMethod, string> = {
-  DINE_IN: "Comer aqui",
-  TAKEAWAY: "Para levar",
 };
 
 const RestaurantHeader = ({
@@ -67,7 +64,7 @@ const RestaurantHeader = ({
           href={`/${restaurant.slug}`}
           className="self-start rounded-lg bg-white/10 px-3 py-1.5 text-sm"
         >
-          {consumptionMethodLabel[consumptionMethod]}
+          {CONSUMPTION_METHOD_LABELS[consumptionMethod]}
           <span className="ml-2 font-semibold text-highlight">trocar</span>
         </Link>
       </div>
