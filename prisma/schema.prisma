@@ -194,6 +194,8 @@ enum OrderStatus {
   PAYMENT_FAILED
   IN_PREPARATION
   READY
+  // Delivery only: on its way with the courier.
+  OUT_FOR_DELIVERY
   FINISHED
 }
 

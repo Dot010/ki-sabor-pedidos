@@ -34,6 +34,11 @@ const OrderStatusNotifier = ({ orders }: OrderStatusNotifierProps) => {
           { duration: 10_000 },
         );
         navigator.vibrate?.([200, 100, 200]);
+      } else if (order.status === "OUT_FOR_DELIVERY") {
+        toast.success(`Pedido #${order.id} saiu pra entrega!`, {
+          duration: 10_000,
+        });
+        navigator.vibrate?.([200, 100, 200]);
       } else if (order.status === "PAYMENT_CONFIRMED") {
         toast.success(`Pagamento do pedido #${order.id} confirmado.`);
       } else if (order.status === "PAYMENT_FAILED") {

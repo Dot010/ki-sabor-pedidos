@@ -100,7 +100,7 @@ test("a customer builds an açaí, pays and picks it up", async ({
   await ticket("Em preparo")
     .getByRole("button", { name: "Marcar como pronto" })
     .click();
-  await expect(ticket("Prontos para retirar")).toBeVisible();
+  await expect(ticket("Prontos")).toBeVisible();
 
   // The TV at the counter calls the number.
   await kitchen.goto(`/${SLUG}/telao`);
@@ -164,6 +164,28 @@ test("a delivery order carries the address to the kitchen only", async ({
   await expect(ticket).toContainText("Centro · Rivera · Frente à praça");
   await expect(ticket).toContainText("+598 99 123 456");
   await expect(ticket).toContainText("Pago online, não cobrar");
+  await expect(
+    ticket.getByRole("link", { name: "Abrir no mapa" }),
+  ).toHaveAttribute("href", /google\.com\/maps.*Sarand%C3%AD%20555.*Uruguay/);
+  await expect(ticket.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+    "href",
+    /^https:\/\/wa\.me\/59899123456\?text=/,
+  );
+
+  // It goes through the kitchen and out with the courier.
+  const inColumn = (column: string) =>
+    kitchen
+      .getByRole("region", { name: column })
+      .getByRole("article")
+      .filter({ hasText: `#${orderId}` });
+  await ticket.getByRole("button", { name: "Iniciar preparo" }).click();
+  await inColumn("Em preparo")
+    .getByRole("button", { name: "Marcar como pronto" })
+    .click();
+  await inColumn("Prontos")
+    .getByRole("button", { name: "Saiu pra entrega" })
+    .click();
+  await expect(inColumn("Saiu pra entrega")).toBeVisible();
 
   // Delivery orders are not called on the counter TV.
   await kitchen.goto(`/${SLUG}/telao`);
@@ -171,6 +193,10 @@ test("a delivery order carries the address to the kitchen only", async ({
     0,
   );
   await admin.close();
+
+  // The customer sees it's on the way.
+  await page.reload();
+  await expect(card).toContainText("Teu pedido saiu pra entrega");
 });
 
 test("a delivery paid in pesos goes straight to the kitchen", async ({

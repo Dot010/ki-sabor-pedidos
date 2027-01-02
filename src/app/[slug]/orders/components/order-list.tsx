@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
 import {
+  deliverySteps,
   orderStatusDisplay,
   orderSteps,
   toneClassName,
@@ -101,21 +102,24 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
             const statusLabel =
               isDelivery && order.status === "READY"
                 ? "Pronto, logo sai pra entrega"
-                : isDelivery && order.status === "FINISHED"
-                  ? "Saiu pra entrega"
-                  : statusLabelFor(
-                      order.status,
-                      order.paymentMethod,
-                      status.label,
-                    );
+                : statusLabelFor(
+                    order.status,
+                    order.paymentMethod,
+                    status.label,
+                  );
             const payOnDelivery = order.paymentMethod !== "ONLINE";
+            // A ready delivery order is still in the shop: not on its way yet.
+            const step =
+              isDelivery && order.status === "READY" ? 2 : status.step;
+            const steps = isDelivery ? deliverySteps : orderSteps;
+            const isHighlighted =
+              order.status === "READY" || order.status === "OUT_FOR_DELIVERY";
             return (
               <article
                 key={order.id}
                 className={cn(
                   "ticket-top flex flex-col gap-4 rounded-md bg-card px-5 pb-5 pt-6 shadow-[0_2px_0_hsl(var(--border))]",
-                  order.status === "READY" &&
-                    "outline outline-2 outline-success",
+                  isHighlighted && "outline outline-2 outline-success",
                 )}
               >
                 {/* Ficha de senha: o número grande é o que a TV chama */}
@@ -144,11 +148,13 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                 </div>
                 <hr className="border-t-2 border-dashed border-border" />
 
-                {order.status === "READY" && (
+                {isHighlighted && (
                   <p className="font-display text-lg font-bold text-success">
-                    {isDelivery
-                      ? "Teu pedido está pronto e logo sai pra entrega!"
-                      : "Teu pedido está pronto! Mostra a senha no balcão."}
+                    {order.status === "OUT_FOR_DELIVERY"
+                      ? "Teu pedido saiu pra entrega e está a caminho!"
+                      : isDelivery
+                        ? "Teu pedido está pronto e logo sai pra entrega!"
+                        : "Teu pedido está pronto! Mostra a senha no balcão."}
                   </p>
                 )}
 
@@ -157,11 +163,11 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                     className="grid grid-cols-3 gap-2"
                     aria-label="Andamento do pedido"
                   >
-                    {orderSteps.map((stepLabel, index) => {
+                    {steps.map((stepLabel, index) => {
                       // Paid to the courier: the first step is "received".
                       const label =
                         index === 0 && payOnDelivery ? "Recebido" : stepLabel;
-                      const done = index < status.step;
+                      const done = index < step;
                       return (
                         <li
                           key={label}

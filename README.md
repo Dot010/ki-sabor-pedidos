@@ -58,7 +58,8 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 ### Painel do restaurante (`/kisabor/admin`)
 
 - Login com senha (hash scrypt) e sessão em cookie assinado (JWT)
-- Quadro de pedidos: Novos → Em preparo → Prontos → Entregue, com atualização automática
+- Quadro de pedidos: Novos → Em preparo → Prontos → (Saiu pra entrega) → Entregue, com atualização automática e som quando chega pedido novo
+- Cada pedido tem botão de WhatsApp com mensagem pronta pro cliente e, no delivery, botão que abre o endereço no Google Maps
 - Cardápio: marcar produtos como esgotados e editar nome, descrição e preço
 - Configurações: pausar pedidos, dados da loja, horário de funcionamento por dia e delivery (bairros e taxas de Livramento e Rivera, pedido mínimo, WhatsApp da loja, pagamento na entrega, cotação do peso e quais opções de pedido ficam ligadas)
 

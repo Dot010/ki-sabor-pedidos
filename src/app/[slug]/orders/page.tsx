@@ -48,9 +48,13 @@ const OrdersPage = async ({ params, searchParams }: OrdersPageProps) => {
   });
   // Keep checking while something is still on its way.
   const hasActiveOrder = orders.some((order) =>
-    ["PENDING", "PAYMENT_CONFIRMED", "IN_PREPARATION", "READY"].includes(
-      order.status,
-    ),
+    [
+      "PENDING",
+      "PAYMENT_CONFIRMED",
+      "IN_PREPARATION",
+      "READY",
+      "OUT_FOR_DELIVERY",
+    ].includes(order.status),
   );
 
   return (

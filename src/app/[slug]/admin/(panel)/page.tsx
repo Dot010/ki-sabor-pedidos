@@ -8,6 +8,7 @@ import { startOfToday } from "@/helpers/restaurant-time";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 
+import NewOrderAlert from "../components/new-order-alert";
 import OrderBoard from "../components/order-board";
 
 interface AdminOrdersPageProps {
@@ -18,6 +19,7 @@ const PAID = [
   "PAYMENT_CONFIRMED",
   "IN_PREPARATION",
   "READY",
+  "OUT_FOR_DELIVERY",
   "FINISHED",
 ] as const;
 
@@ -26,36 +28,48 @@ const AdminOrdersPage = async ({ params }: AdminOrdersPageProps) => {
   const { restaurantId } = await requireAdmin(slug);
   const today = startOfToday();
 
-  const [activeOrders, todayTotals, waitingPayment] = await Promise.all([
-    // Paid orders the kitchen still has to deal with, oldest first.
-    db.order.findMany({
-      where: {
-        restaurantId,
-        status: { in: ["PAYMENT_CONFIRMED", "IN_PREPARATION", "READY"] },
-      },
-      orderBy: { createdAt: "asc" },
-      include: {
-        orderProducts: {
-          include: {
-            product: { select: { name: true } },
-            options: { select: { id: true, name: true } },
+  const [restaurant, activeOrders, todayTotals, waitingPayment] =
+    await Promise.all([
+      db.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: { offersDelivery: true },
+      }),
+      // Paid orders the kitchen still has to deal with, oldest first.
+      db.order.findMany({
+        where: {
+          restaurantId,
+          status: {
+            in: [
+              "PAYMENT_CONFIRMED",
+              "IN_PREPARATION",
+              "READY",
+              "OUT_FOR_DELIVERY",
+            ],
           },
         },
-      },
-    }),
-    db.order.aggregate({
-      where: {
-        restaurantId,
-        status: { in: [...PAID] },
-        createdAt: { gte: today },
-      },
-      _count: true,
-      _sum: { total: true },
-    }),
-    db.order.count({
-      where: { restaurantId, status: "PENDING", createdAt: { gte: today } },
-    }),
-  ]);
+        orderBy: { createdAt: "asc" },
+        include: {
+          orderProducts: {
+            include: {
+              product: { select: { name: true } },
+              options: { select: { id: true, name: true } },
+            },
+          },
+        },
+      }),
+      db.order.aggregate({
+        where: {
+          restaurantId,
+          status: { in: [...PAID] },
+          createdAt: { gte: today },
+        },
+        _count: true,
+        _sum: { total: true },
+      }),
+      db.order.count({
+        where: { restaurantId, status: "PENDING", createdAt: { gte: today } },
+      }),
+    ]);
 
   const stats = [
     { label: "Pedidos hoje", value: String(todayTotals._count) },
@@ -71,7 +85,11 @@ const AdminOrdersPage = async ({ params }: AdminOrdersPageProps) => {
     },
     {
       label: "Prontos no balcão",
-      value: String(activeOrders.filter((o) => o.status === "READY").length),
+      value: String(
+        activeOrders.filter(
+          (o) => o.status === "READY" && o.consumptionMethod !== "DELIVERY",
+        ).length,
+      ),
     },
   ];
 
@@ -88,12 +106,19 @@ const AdminOrdersPage = async ({ params }: AdminOrdersPageProps) => {
               ` ${waitingPayment} aguardando pagamento hoje.`}
           </p>
         </div>
-        <Button asChild variant="outline" className="rounded-full">
-          <Link href={`/${slug}/telao`} target="_blank">
-            <TvIcon />
-            Abrir telão
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <NewOrderAlert
+            newOrderIds={activeOrders
+              .filter((o) => o.status === "PAYMENT_CONFIRMED")
+              .map((o) => o.id)}
+          />
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href={`/${slug}/telao`} target="_blank">
+              <TvIcon />
+              Abrir telão
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -110,7 +135,11 @@ const AdminOrdersPage = async ({ params }: AdminOrdersPageProps) => {
         ))}
       </dl>
 
-      <OrderBoard slug={slug} orders={activeOrders} />
+      <OrderBoard
+        slug={slug}
+        orders={activeOrders}
+        showDelivery={restaurant?.offersDelivery ?? false}
+      />
     </div>
   );
 };
