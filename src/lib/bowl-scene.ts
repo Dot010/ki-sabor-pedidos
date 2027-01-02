@@ -3,8 +3,9 @@ import * as THREE from "three";
 
 import { toppingColors } from "@/helpers/topping-visuals";
 
-// A small three.js scene of an açaí bowl. Toppings drop in with GSAP when they
-// are selected and fly off when removed; the bowl grows or shrinks with the size.
+// A small three.js scene of a Ki Sabor açaí cup. Toppings drop in with GSAP
+// when they are selected and fly off when removed; the cup grows or shrinks
+// with the size, and on load the açaí fills it from the bottom up.
 
 export interface BowlState {
   scale: number;
@@ -19,6 +20,7 @@ export interface BowlScene {
 const R = 1.5; // açaí surface radius
 const CY = 0.6; // height of the açaí surface centre
 const SY = 0.42; // how domed the surface is
+const BOTTOM = -1.95; // inside bottom of the cup
 
 const surfaceY = (x: number, z: number) =>
   CY + SY * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (R * R)));
@@ -87,8 +89,8 @@ export const createBowlScene = (
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-  camera.position.set(0, 5.2, 7.1);
-  camera.lookAt(0, 0.35, 0);
+  camera.position.set(0, 4.4, 8.9);
+  camera.lookAt(0, -0.55, 0);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x7a5f8c, 2.2));
   const key = new THREE.DirectionalLight(0xffffff, 2);
@@ -135,47 +137,91 @@ export const createBowlScene = (
     ),
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = -0.67;
+  shadow.position.y = BOTTOM - 0.06;
   scene.add(shadow);
 
   const root = new THREE.Group();
   scene.add(root);
 
-  // Bowl: a lathe of the cross-section profile
-  const profile = [
-    [0, -0.36],
-    [0.9, -0.31],
-    [1.35, 0],
-    [1.55, 0.45],
-    [1.62, 0.74],
-    [1.7, 0.8],
-    [1.79, 0.74],
-    [1.73, 0.4],
-    [1.49, -0.06],
-    [1.06, -0.45],
-    [0.72, -0.55],
-    [0.72, -0.67],
-    [0, -0.67],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const bowlMaterial = track(
-    new THREE.MeshStandardMaterial({
-      color: "#FFF5F9",
-      roughness: 0.45,
-      side: THREE.DoubleSide,
-    }),
+  // The cup: a clear plastic wall, the açaí inside and the pink label
+  const wall = new THREE.Mesh(
+    track(
+      new THREE.LatheGeometry(
+        [
+          [0, BOTTOM - 0.05],
+          [1.06, BOTTOM - 0.05],
+          [1.66, 0.78],
+          [1.74, 0.84],
+          [1.7, 0.86],
+        ].map(([x, y]) => new THREE.Vector2(x, y)),
+        72,
+      ),
+    ),
+    track(
+      new THREE.MeshStandardMaterial({
+        color: "#FFFFFF",
+        transparent: true,
+        opacity: 0.18,
+        roughness: 0.1,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    ),
   );
-  root.add(
-    new THREE.Mesh(track(new THREE.LatheGeometry(profile, 72)), bowlMaterial),
-  );
+  root.add(wall);
+
+  const labelCanvas = document.createElement("canvas");
+  labelCanvas.width = 1024;
+  labelCanvas.height = 128;
+  const label = labelCanvas.getContext("2d")!;
+  label.fillStyle = "#E4177C";
+  label.fillRect(0, 0, 1024, 128);
+  label.fillStyle = "#16C1D6";
+  label.fillRect(0, 0, 1024, 10);
+  label.fillRect(0, 118, 1024, 10);
+  label.fillStyle = "#FFFFFF";
+  label.font = '400 60px "Bagel Fat One", "Arial Black", sans-serif';
+  label.textBaseline = "middle";
+  for (let i = 0; i < 3; i++) label.fillText("Ki Sabor ♥", 24 + i * 340, 68);
+  const labelTexture = track(new THREE.CanvasTexture(labelCanvas));
+  labelTexture.colorSpace = THREE.SRGBColorSpace;
+  // The label sits just outside the wall, between y = -1.05 and -0.35.
+  const wallRadius = (y: number) =>
+    1.06 + ((y - BOTTOM) / (0.78 - BOTTOM)) * 0.6;
   const band = new THREE.Mesh(
-    track(new THREE.TorusGeometry(1.66, 0.035, 8, 72)),
-    material("#E4177C", 0.4),
+    track(
+      new THREE.CylinderGeometry(
+        wallRadius(-0.35) + 0.015,
+        wallRadius(-1.05) + 0.015,
+        0.7,
+        72,
+        1,
+        true,
+      ),
+    ),
+    track(
+      new THREE.MeshStandardMaterial({
+        map: labelTexture,
+        roughness: 0.55,
+        side: THREE.DoubleSide,
+      }),
+    ),
   );
-  band.rotation.x = Math.PI / 2;
-  band.position.y = 0.28;
+  band.position.y = -0.7;
   root.add(band);
 
-  // Açaí surface: a flattened, slightly wavy dome
+  // Açaí: the body inside the cup plus a flattened, slightly wavy dome on top.
+  // Both hang from a pivot at the bottom, so scaling it "fills" the cup.
+  const acaiPivot = new THREE.Group();
+  acaiPivot.position.y = BOTTOM;
+  root.add(acaiPivot);
+  const body = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(R, 1.0, CY - BOTTOM, 64)),
+    material("#3D0F2E", 0.45),
+  );
+  body.position.y = (CY - BOTTOM) / 2;
+  acaiPivot.add(body);
+
   const acaiGeometry = track(
     new THREE.SphereGeometry(R, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2),
   );
@@ -187,12 +233,10 @@ export const createBowlScene = (
     positions.setY(i, y + Math.sin(x * 5) * Math.cos(z * 4) * 0.03 * (y / R));
   }
   acaiGeometry.computeVertexNormals();
-  const acai = new THREE.Mesh(acaiGeometry, material("#3D0F2E", 0.32));
+  const acai = new THREE.Mesh(acaiGeometry, material("#4E1640", 0.32));
   acai.scale.y = SY / R;
-  acai.position.y = CY;
-  const acaiPivot = new THREE.Group();
+  acai.position.y = CY - BOTTOM;
   acaiPivot.add(acai);
-  root.add(acaiPivot);
 
   // Toppings, built once and shown or hidden
   const groups = new Map<string, THREE.Group>();
@@ -558,18 +602,18 @@ export const createBowlScene = (
 
   if (reducedMotion) gsap.globalTimeline.timeScale(20);
 
-  // Entrance: the bowl lands, the açaí rises and the toppings fall in.
+  // Entrance: the empty cup lands, the açaí fills it and the toppings fall in.
   root.scale.setScalar(initial.scale);
   gsap.from(root.position, { y: -1.4, duration: 0.7, ease: "back.out(1.6)" });
   gsap.from(root.rotation, { y: -1.2, duration: 1.1, ease: "power3.out" });
   gsap.fromTo(
     acaiPivot.scale,
     { y: 0.02 },
-    { y: 1, duration: 0.7, delay: 0.35, ease: "back.out(2.2)" },
+    { y: 1, duration: 0.9, delay: 0.35, ease: "power2.inOut" },
   );
   let current = new Set<string>();
   initial.toppings.forEach((topping, i) =>
-    setTopping(topping, true, 0.9 + i * 0.18),
+    setTopping(topping, true, 1.25 + i * 0.22),
   );
   current = new Set(initial.toppings);
   let currentScale = initial.scale;

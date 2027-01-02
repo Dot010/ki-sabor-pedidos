@@ -9,6 +9,7 @@ O projeto é construído em partes, uma branch por parte:
 | Parte | Branch               | O que entra                                                                                    |
 | ----- | -------------------- | ---------------------------------------------------------------------------------------------- |
 | 1     | `feat/ki-sabor-base` | Cardápio da Ki Sabor (combos, monta o teu, milkshakes e sorvetes), cores, fontes e ilustrações |
+| 2     | `feat/visual-previa` | Visual da prévia: carregamento, capa com copo 3D, cardápio de parede, canhoto e ficha de senha |
 
 ## Tecnologias
 

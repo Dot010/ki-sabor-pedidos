@@ -90,28 +90,40 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
               <article
                 key={order.id}
                 className={cn(
-                  "flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border",
-                  order.status === "READY" && "ring-2 ring-success",
+                  "ticket-top flex flex-col gap-4 rounded-md bg-card px-5 pb-5 pt-6 shadow-[0_2px_0_hsl(var(--border))]",
+                  order.status === "READY" &&
+                    "outline outline-2 outline-success",
                 )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Ficha de senha: o número grande é o que a TV chama */}
+                <div className="text-center">
+                  <p className="font-display text-lg text-primary">
+                    mundo Ki Sabor
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Tua senha
+                  </p>
+                  <p className="font-display text-7xl leading-[0.9] text-foreground">
+                    {String(order.id).padStart(3, "0")}
+                  </p>
                   <span
                     className={cn(
-                      "rounded-full px-3 py-1 text-xs font-semibold",
+                      "mt-3 inline-block rounded-md px-3 py-1 text-xs font-semibold",
                       toneClassName[status.tone],
                     )}
                   >
                     {status.label}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     Pedido #{order.id} ·{" "}
                     {dateFormatter.format(new Date(order.createdAt))}
-                  </span>
+                  </p>
                 </div>
+                <hr className="border-t-2 border-dashed border-border" />
 
                 {order.status === "READY" && (
                   <p className="font-display text-lg font-bold text-success">
-                    Seu pedido está pronto! Retire no balcão.
+                    Teu pedido está pronto! Mostra a senha no balcão.
                   </p>
                 )}
 

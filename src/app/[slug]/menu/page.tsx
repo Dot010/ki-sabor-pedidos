@@ -37,7 +37,19 @@ const RestaurantMenuPage = async ({
     include: {
       openingHours: true,
       menuCategories: {
-        include: { products: true },
+        orderBy: { createdAt: "asc" },
+        include: {
+          products: {
+            orderBy: { createdAt: "asc" },
+            include: {
+              // The size choice gives the price columns of the menu board.
+              optionGroups: {
+                where: { name: "Tamanho" },
+                include: { options: { orderBy: { position: "asc" } } },
+              },
+            },
+          },
+        },
       },
     },
   });

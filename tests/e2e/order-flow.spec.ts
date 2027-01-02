@@ -1,6 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import Stripe from "stripe";
 
+import { expect, test } from "./fixtures";
 import { ADMIN_STATE, randomCpf, SLUG } from "./helpers";
 
 // Must match STRIPE_WEBHOOK_SECRET_KEY on the server under test.
@@ -111,7 +112,7 @@ test("a customer builds an açaí, pays and picks it up", async ({
   // Customer sees it's ready.
   await page.reload();
   await expect(card.getByText("Pronto para retirar")).toBeVisible();
-  await expect(card).toContainText("Seu pedido está pronto!");
+  await expect(card).toContainText("Teu pedido está pronto!");
 });
 
 test("the webhook rejects unsigned requests", async ({ request }) => {

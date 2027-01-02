@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./fixtures";
 import { SLUG } from "./helpers";
 
 // Only meaningful when the server runs with DEMO_MODE="true" (as in CI).
@@ -10,7 +9,7 @@ test("visitors reach the kitchen panel in one click", async ({ page }) => {
   await expect(
     page.getByText("Este é um projeto de demonstração"),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Painel da cozinha" }).click();
+  await page.getByRole("link", { name: "Painel da loja" }).click();
   await page
     .getByRole("button", { name: "Entrar com a conta de demonstração" })
     .click();
