@@ -23,6 +23,9 @@ interface DeliverySettingsProps {
   offersTakeaway: boolean;
   offersDineIn: boolean;
   deliveryMinimum: number;
+  acceptsCashOnDelivery: boolean;
+  acceptsCardOnDelivery: boolean;
+  pesoRate: number | null;
   whatsapp: string | null;
   zones: { name: string; city: string; fee: number }[];
 }
@@ -45,6 +48,13 @@ const DeliverySettings = ({ slug, ...initial }: DeliverySettingsProps) => {
     offersDineIn: initial.offersDineIn,
   });
   const [minimum, setMinimum] = useState(toReais(initial.deliveryMinimum));
+  const [payOnDelivery, setPayOnDelivery] = useState({
+    acceptsCashOnDelivery: initial.acceptsCashOnDelivery,
+    acceptsCardOnDelivery: initial.acceptsCardOnDelivery,
+  });
+  const [pesoRate, setPesoRate] = useState(
+    initial.pesoRate ? toReais(initial.pesoRate) : "",
+  );
   const [whatsappCountry, setWhatsappCountry] = useState<PhoneCountry>(
     initial.whatsapp?.startsWith("598") ? "UY" : "BR",
   );
@@ -67,6 +77,11 @@ const DeliverySettings = ({ slug, ...initial }: DeliverySettingsProps) => {
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     const deliveryMinimum = toCents(minimum);
+    const rate = pesoRate.trim() ? toCents(pesoRate) : null;
+    if (pesoRate.trim() && !rate) {
+      toast.error("Confira a cotação do peso, tipo 7,20.");
+      return;
+    }
     const fees = zones.map((zone) => toCents(zone.fee));
     const phone = whatsapp.trim()
       ? normalizePhone(whatsappCountry, whatsapp)
@@ -82,6 +97,8 @@ const DeliverySettings = ({ slug, ...initial }: DeliverySettingsProps) => {
     startTransition(async () => {
       const result = await saveDeliverySettings(slug, {
         ...offers,
+        ...payOnDelivery,
+        pesoRate: rate,
         deliveryMinimum,
         whatsapp: phone,
         zones: zones.map((zone, index) => ({
@@ -118,6 +135,45 @@ const DeliverySettings = ({ slug, ...initial }: DeliverySettingsProps) => {
             {label}
           </label>
         ))}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-semibold">
+          Pagamento na entrega (além do Pix e cartão online)
+        </legend>
+        {(
+          [
+            ["acceptsCashOnDelivery", "Dinheiro"],
+            ["acceptsCardOnDelivery", "Maquininha"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="flex items-center gap-3 text-sm">
+            <Switch
+              checked={payOnDelivery[key]}
+              onChange={(e) =>
+                setPayOnDelivery({ ...payOnDelivery, [key]: e.target.checked })
+              }
+            />
+            {label}
+          </label>
+        ))}
+        <div className="space-y-2">
+          <Label htmlFor="peso-rate">Cotação do peso uruguaio</Label>
+          <div className="flex items-center gap-2 text-sm">
+            R$ 1 = $U
+            <Input
+              id="peso-rate"
+              inputMode="decimal"
+              placeholder="7,20"
+              value={pesoRate}
+              onChange={(e) => setPesoRate(e.target.value)}
+              className="w-28"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Pro cliente pagar em pesos. Deixa em branco pra aceitar só reais.
+          </p>
+        </div>
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">

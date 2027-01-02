@@ -13,6 +13,11 @@ import {
   orderSteps,
   toneClassName,
 } from "@/helpers/order-status";
+import {
+  formatPesos,
+  PAYMENT_METHOD_LABELS,
+  statusLabelFor,
+} from "@/helpers/payment";
 import { RESTAURANT_TIME_ZONE } from "@/helpers/restaurant-time";
 import { cn } from "@/lib/utils";
 
@@ -98,7 +103,12 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                 ? "Pronto, logo sai pra entrega"
                 : isDelivery && order.status === "FINISHED"
                   ? "Saiu pra entrega"
-                  : status.label;
+                  : statusLabelFor(
+                      order.status,
+                      order.paymentMethod,
+                      status.label,
+                    );
+            const payOnDelivery = order.paymentMethod !== "ONLINE";
             return (
               <article
                 key={order.id}
@@ -147,7 +157,10 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                     className="grid grid-cols-3 gap-2"
                     aria-label="Andamento do pedido"
                   >
-                    {orderSteps.map((label, index) => {
+                    {orderSteps.map((stepLabel, index) => {
+                      // Paid to the courier: the first step is "received".
+                      const label =
+                        index === 0 && payOnDelivery ? "Recebido" : stepLabel;
                       const done = index < status.step;
                       return (
                         <li
@@ -198,6 +211,22 @@ const OrderList = ({ slug, orders }: OrderListProps) => {
                   ))}
                 </ul>
 
+                {payOnDelivery && (
+                  <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900">
+                    {PAYMENT_METHOD_LABELS[order.paymentMethod]}:{" "}
+                    <strong>
+                      {order.cashCurrency === "UYU" && order.totalInPesos
+                        ? formatPesos(order.totalInPesos)
+                        : formatCurrency(order.total)}
+                    </strong>
+                    {order.changeFor &&
+                      ` · troco pra ${
+                        order.cashCurrency === "UYU"
+                          ? formatPesos(order.changeFor)
+                          : formatCurrency(order.changeFor)
+                      }`}
+                  </p>
+                )}
                 {order.deliveryFee > 0 && (
                   <p className="flex justify-between text-sm text-muted-foreground">
                     <span>Taxa de entrega</span>

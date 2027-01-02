@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { missingForMinimum } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
+import { toPesos } from "@/helpers/payment";
 import { resolveSelectedOptions } from "@/helpers/product-options";
 import { getOpenStatus } from "@/helpers/restaurant-time";
 import { setCustomerPhone } from "@/lib/customer-phone";
@@ -29,6 +30,15 @@ const createOrderSchema = z.object({
       reference: z.string().trim().max(120).optional(),
     })
     .optional(),
+  // Paying to the courier is only for delivery orders (checked below).
+  payment: z
+    .object({
+      method: z.enum(["ONLINE", "CASH", "CARD_ON_DELIVERY"]),
+      currency: z.enum(["BRL", "UYU"]).optional(),
+      // What the customer pays with, in the chosen currency (times 100).
+      changeFor: z.number().int().min(0).max(10_000_000).optional(),
+    })
+    .default({ method: "ONLINE" }),
   items: z
     .array(
       z.object({
@@ -45,7 +55,8 @@ const createOrderSchema = z.object({
 export type CreateOrderInput = z.input<typeof createOrderSchema>;
 
 export type CreateOrderResult =
-  | { ok: true; orderId: number }
+  // payOnDelivery: no Stripe step, the order already went to the kitchen.
+  | { ok: true; orderId: number; payOnDelivery: boolean }
   | { ok: false; error: string };
 
 export const createOrder = async (
@@ -71,6 +82,9 @@ export const createOrder = async (
       offersTakeaway: true,
       offersDineIn: true,
       deliveryMinimum: true,
+      acceptsCashOnDelivery: true,
+      acceptsCardOnDelivery: true,
+      pesoRate: true,
     },
   });
   if (!restaurant) {
@@ -168,14 +182,52 @@ export const createOrder = async (
     };
   }
 
+  const total = subtotal + (delivery?.deliveryFee ?? 0);
+  const { method, currency, changeFor } = data.payment;
+  const accepted = {
+    ONLINE: true,
+    CASH: Boolean(delivery) && restaurant.acceptsCashOnDelivery,
+    CARD_ON_DELIVERY: Boolean(delivery) && restaurant.acceptsCardOnDelivery,
+  };
+  if (!accepted[method]) {
+    return { ok: false, error: "Essa forma de pagamento não está disponível." };
+  }
+  let cash = null;
+  if (method === "CASH") {
+    const cashCurrency = currency ?? "BRL";
+    if (cashCurrency === "UYU" && !restaurant.pesoRate) {
+      return { ok: false, error: "A loja não está aceitando pesos agora." };
+    }
+    const totalInPesos =
+      cashCurrency === "UYU" && restaurant.pesoRate
+        ? toPesos(total, restaurant.pesoRate)
+        : null;
+    const due = totalInPesos ?? total;
+    if (changeFor !== undefined && changeFor < due) {
+      return {
+        ok: false,
+        error: "O valor pro troco tem que ser maior que o total.",
+      };
+    }
+    cash = {
+      cashCurrency,
+      totalInPesos,
+      changeFor: changeFor ?? null,
+    };
+  }
+  const payOnDelivery = method !== "ONLINE";
+
   const order = await db.order.create({
     data: {
-      status: "PENDING",
+      // Paid to the courier: goes straight to the kitchen, no Stripe step.
+      status: payOnDelivery ? "PAYMENT_CONFIRMED" : "PENDING",
+      paymentMethod: method,
+      ...cash,
       customerName: data.customerName,
       customerPhone: data.customerPhone,
       consumptionMethod: data.consumptionMethod,
       ...delivery,
-      total: subtotal + (delivery?.deliveryFee ?? 0),
+      total,
       orderProducts: { create: orderProducts },
       restaurant: { connect: { id: restaurant.id } },
     },
@@ -185,5 +237,7 @@ export const createOrder = async (
   await setCustomerPhone(data.customerPhone);
   revalidatePath(`/${data.slug}/orders`);
 
-  return { ok: true, orderId: order.id };
+  if (payOnDelivery) revalidatePath(`/${data.slug}/admin`);
+
+  return { ok: true, orderId: order.id, payOnDelivery };
 };

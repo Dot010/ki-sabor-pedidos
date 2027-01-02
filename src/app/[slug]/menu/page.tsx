@@ -85,6 +85,9 @@ const RestaurantMenuPage = async ({
         zones: restaurant.deliveryZones,
         minimum: restaurant.deliveryMinimum,
         whatsapp: restaurant.whatsapp,
+        acceptsCash: restaurant.acceptsCashOnDelivery,
+        acceptsCard: restaurant.acceptsCardOnDelivery,
+        pesoRate: restaurant.pesoRate,
       }}
     >
       <div className="min-h-dvh">

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CONSUMPTION_METHOD_LABELS } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
+import { formatPesos } from "@/helpers/payment";
 import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ const columns: Array<{
 }> = [
   {
     status: "PAYMENT_CONFIRMED",
-    title: "Pagos, aguardando",
+    title: "Novos pedidos",
     dot: "bg-sky-500",
     action: "Iniciar preparo",
     actionClassName:
@@ -53,6 +54,24 @@ const columns: Array<{
     actionClassName: "bg-secondary text-secondary-foreground hover:bg-accent",
   },
 ];
+
+// What the courier has to do about money, in one line.
+const paymentInstruction = (
+  order: Pick<
+    BoardOrder,
+    "paymentMethod" | "total" | "cashCurrency" | "totalInPesos" | "changeFor"
+  >,
+) => {
+  if (order.paymentMethod === "ONLINE") return "Pago online, não cobrar";
+  if (order.paymentMethod === "CARD_ON_DELIVERY") {
+    return `Levar maquininha: ${formatCurrency(order.total)}`;
+  }
+  const inPesos = order.cashCurrency === "UYU" && order.totalInPesos;
+  const due = inPesos || order.total;
+  const money = inPesos ? formatPesos : formatCurrency;
+  if (!order.changeFor) return `Cobrar em dinheiro: ${money(due)}`;
+  return `Cobrar em dinheiro: ${money(due)} · troco pra ${money(order.changeFor)} (levar ${money(order.changeFor - due)})`;
+};
 
 const minutesAgo = (date: Date) => {
   const minutes = Math.max(
@@ -117,6 +136,18 @@ const Ticket = ({
             {order.deliveryReference && ` · ${order.deliveryReference}`}
           </span>
         </address>
+      )}
+      {order.consumptionMethod === "DELIVERY" && (
+        <p
+          className={cn(
+            "rounded-xl px-3 py-2 text-sm font-semibold",
+            order.paymentMethod === "ONLINE"
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-amber-100 text-amber-900",
+          )}
+        >
+          {paymentInstruction(order)}
+        </p>
       )}
       <ul className="flex flex-col gap-2 text-sm">
         {order.orderProducts.map((item) => (

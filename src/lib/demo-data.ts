@@ -308,6 +308,10 @@ export const resetDemoData = async (
           offersTakeaway: true,
           offersDineIn: false,
           deliveryMinimum: 2000,
+          // Cash in reais or pesos, or the card machine. Example rate.
+          acceptsCashOnDelivery: true,
+          acceptsCardOnDelivery: true,
+          pesoRate: 720,
           // The WhatsApp on the shop's Instagram.
           whatsapp: "555536214127",
           deliveryZones: {

@@ -93,8 +93,8 @@ test("a customer builds an açaí, pays and picks it up", async ({
       .getByRole("article")
       .filter({ hasText: `#${orderId}` });
 
-  await expect(ticket("Pagos, aguardando")).toContainText("Obs.: Bem gelado");
-  await ticket("Pagos, aguardando")
+  await expect(ticket("Novos pedidos")).toContainText("Obs.: Bem gelado");
+  await ticket("Novos pedidos")
     .getByRole("button", { name: "Iniciar preparo" })
     .click();
   await ticket("Em preparo")
@@ -157,17 +157,68 @@ test("a delivery order carries the address to the kitchen only", async ({
   const kitchen = await admin.newPage();
   await kitchen.goto(`/${SLUG}/admin`);
   const ticket = kitchen
-    .getByRole("region", { name: "Pagos, aguardando" })
+    .getByRole("region", { name: "Novos pedidos" })
     .getByRole("article")
     .filter({ hasText: `#${orderId}` });
   await expect(ticket).toContainText("Sarandí 555");
   await expect(ticket).toContainText("Centro · Rivera · Frente à praça");
   await expect(ticket).toContainText("+598 99 123 456");
+  await expect(ticket).toContainText("Pago online, não cobrar");
 
   // Delivery orders are not called on the counter TV.
   await kitchen.goto(`/${SLUG}/telao`);
   await expect(kitchen.getByText(String(orderId), { exact: true })).toHaveCount(
     0,
+  );
+  await admin.close();
+});
+
+test("a delivery paid in pesos goes straight to the kitchen", async ({
+  page,
+  browser,
+}) => {
+  await page.goto(`/${SLUG}/menu?consumptionMethod=DELIVERY`);
+  await page.getByRole("link", { name: /Açaí do teu jeito/ }).click();
+  await page.getByRole("button", { name: /700 ml/ }).click();
+  await page.getByRole("button", { name: /Adicionar · R\$\s28,00/ }).click();
+
+  await page.getByRole("button", { name: "Finalizar pedido" }).click();
+  await page.getByLabel("Teu nome").fill("Cliente Pesos");
+  await page.getByLabel("País do número").selectOption("UY");
+  await page.getByLabel("Teu WhatsApp").fill("098 765 432");
+  await page.getByLabel("Bairro").selectOption({ label: "Centro · R$ 7,00" });
+  await page.getByLabel("Rua e número").fill("Agraciada 1200");
+  // R$ 35,00 at the example rate of $U 7,20 = $U 252.
+  await page.locator("label", { hasText: "Dinheiro" }).click();
+  await page.locator("label", { hasText: "Pesos" }).click();
+  await expect(page.getByRole("radio", { name: /Pesos/ })).toBeChecked();
+  await page.getByLabel("Troco pra quanto? (opcional)").fill("200");
+  await page.getByRole("button", { name: "Finalizar", exact: true }).click();
+  await expect(page.getByText("Tem que ser mais que o total")).toBeVisible();
+  await page.getByLabel("Troco pra quanto? (opcional)").fill("500");
+  await page.getByRole("button", { name: "Finalizar", exact: true }).click();
+
+  // No Stripe step: the customer lands on the order, already received.
+  await page.waitForURL(`**/${SLUG}/orders`);
+  const card = page.getByRole("article").first();
+  await expect(card).toContainText("Pedido recebido");
+  await expect(card).toContainText("Dinheiro na entrega: $U 252");
+  await expect(card).toContainText("troco pra $U 500");
+  const orderId = Number(
+    (await card.getByText(/Pedido #\d+/).textContent())?.match(/#(\d+)/)?.[1],
+  );
+
+  // The kitchen knows how much to charge and how much change to take.
+  const admin = await browser.newContext({ storageState: ADMIN_STATE });
+  const kitchen = await admin.newPage();
+  await kitchen.goto(`/${SLUG}/admin`);
+  await expect(
+    kitchen
+      .getByRole("region", { name: "Novos pedidos" })
+      .getByRole("article")
+      .filter({ hasText: `#${orderId}` }),
+  ).toContainText(
+    "Cobrar em dinheiro: $U 252 · troco pra $U 500 (levar $U 248)",
   );
   await admin.close();
 });

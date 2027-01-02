@@ -31,8 +31,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { groupZonesByCity, missingForMinimum } from "@/helpers/delivery";
 import { formatCurrency } from "@/helpers/format-currency";
+import { formatPesos, parseMoney, toPesos } from "@/helpers/payment";
 import { DEMO_TEST_CARD } from "@/lib/demo";
 import { generateTestPhone, normalizePhone, whatsappUrl } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 
 import { createOrder } from "../actions/create-order";
 import { createStripeCheckout } from "../actions/create-stripe-checkout";
@@ -51,6 +53,10 @@ const makeFormSchema = (isDelivery: boolean) =>
       deliveryAddress: z.string().trim().max(120).optional(),
       deliveryComplement: z.string().trim().max(80).optional(),
       deliveryReference: z.string().trim().max(120).optional(),
+      // Only on screen for delivery (and cash), so they may be missing.
+      paymentMethod: z.enum(["ONLINE", "CASH", "CARD_ON_DELIVERY"]).optional(),
+      cashCurrency: z.enum(["BRL", "UYU"]).optional(),
+      changeFor: z.string().trim().max(12).optional(),
     })
     .superRefine((value, ctx) => {
       checkPhone(value, ctx);
@@ -69,6 +75,17 @@ const makeFormSchema = (isDelivery: boolean) =>
           message: "Coloca a rua e o número.",
         });
       }
+      if (
+        value.paymentMethod === "CASH" &&
+        value.changeFor &&
+        parseMoney(value.changeFor) === null
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["changeFor"],
+          message: "Coloca só o valor, tipo 50 ou 100.",
+        });
+      }
     });
 
 type FormSchema = z.infer<ReturnType<typeof makeFormSchema>>;
@@ -81,8 +98,16 @@ interface FinishOrderDialogProps {
 const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
   const { slug } = useParams<{ slug: string }>();
   const { items, total: subtotal } = useContext(CartContext);
-  const { consumptionMethod, isDelivery, zones, minimum, whatsapp } =
-    useDelivery();
+  const {
+    consumptionMethod,
+    isDelivery,
+    zones,
+    minimum,
+    whatsapp,
+    acceptsCash,
+    acceptsCard,
+    pesoRate,
+  } = useDelivery();
   const [isLoading, setIsLoading] = useState(false);
   const isDemo = useDemoMode();
   const formSchema = useMemo(() => makeFormSchema(isDelivery), [isDelivery]);
@@ -96,6 +121,9 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
       deliveryAddress: "",
       deliveryComplement: "",
       deliveryReference: "",
+      paymentMethod: "ONLINE",
+      cashCurrency: "BRL",
+      changeFor: "",
     },
     shouldUnregister: true,
   });
@@ -104,8 +132,32 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
   const zone = zones.find((z) => z.id === form.watch("deliveryZoneId"));
   const deliveryFee = isDelivery && zone ? zone.fee : 0;
   const missing = isDelivery ? missingForMinimum(subtotal, minimum) : 0;
+  const total = subtotal + deliveryFee;
+  const paymentMethod = (isDelivery && form.watch("paymentMethod")) || "ONLINE";
+  const cashCurrency = form.watch("cashCurrency") ?? "BRL";
+  const totalInPesos = pesoRate ? toPesos(total, pesoRate) : null;
+  const paymentOptions = [
+    { value: "ONLINE", label: "Pagar agora", hint: "Pix ou cartão, online" },
+    ...(acceptsCash
+      ? [{ value: "CASH", label: "Dinheiro", hint: "Na entrega" }]
+      : []),
+    ...(acceptsCard
+      ? [{ value: "CARD_ON_DELIVERY", label: "Maquininha", hint: "Na entrega" }]
+      : []),
+  ] as const;
 
   const onSubmit = async (data: FormSchema) => {
+    const changeFor =
+      paymentMethod === "CASH" && data.changeFor
+        ? parseMoney(data.changeFor)
+        : null;
+    const due = cashCurrency === "UYU" && totalInPesos ? totalInPesos : total;
+    if (changeFor !== null && changeFor < due) {
+      form.setError("changeFor", {
+        message: "Tem que ser mais que o total do pedido.",
+      });
+      return;
+    }
     setIsLoading(true);
     try {
       const order = await createOrder({
@@ -121,6 +173,11 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
               reference: data.deliveryReference || undefined,
             }
           : undefined,
+        payment: {
+          method: paymentMethod,
+          currency: paymentMethod === "CASH" ? cashCurrency : undefined,
+          changeFor: changeFor ?? undefined,
+        },
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -132,6 +189,11 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
       if (!order.ok) {
         toast.error(order.error);
         setIsLoading(false);
+        return;
+      }
+      // Paid to the courier: the order is already in the kitchen.
+      if (order.payOnDelivery) {
+        window.location.assign(`/${slug}/orders?checkout=success`);
         return;
       }
       const checkout = await createStripeCheckout(order.orderId);
@@ -337,9 +399,131 @@ const FinishOrderDialog = ({ open, onOpenChange }: FinishOrderDialogProps) => {
                     </div>
                     <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
                       <dt>Total</dt>
-                      <dd>{formatCurrency(subtotal + deliveryFee)}</dd>
+                      <dd>{formatCurrency(total)}</dd>
                     </div>
+                    {totalInPesos !== null && zone && (
+                      <p className="text-right text-xs text-muted-foreground">
+                        ou {formatPesos(totalInPesos)} em dinheiro
+                      </p>
+                    )}
                   </dl>
+
+                  <FormField
+                    control={form.control}
+                    name="paymentMethod"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Como tu vai pagar?</FormLabel>
+                        <div
+                          role="radiogroup"
+                          aria-label="Como tu vai pagar?"
+                          className="grid grid-cols-3 gap-2"
+                        >
+                          {paymentOptions.map((option) => (
+                            <label
+                              key={option.value}
+                              className={cn(
+                                "flex cursor-pointer flex-col items-center gap-0.5 rounded-xl border-2 border-border bg-background p-2 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                                field.value === option.value &&
+                                  "border-primary bg-secondary",
+                              )}
+                            >
+                              <input
+                                type="radio"
+                                className="sr-only"
+                                name={field.name}
+                                value={option.value}
+                                checked={field.value === option.value}
+                                onChange={() => field.onChange(option.value)}
+                              />
+                              <span className="font-semibold">
+                                {option.label}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {option.hint}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {paymentMethod === "CASH" && (
+                    <div className="space-y-4 rounded-2xl border-2 border-dashed border-border p-4">
+                      {pesoRate !== null && (
+                        <FormField
+                          control={form.control}
+                          name="cashCurrency"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Em qual moeda?</FormLabel>
+                              <div
+                                role="radiogroup"
+                                aria-label="Em qual moeda?"
+                                className="grid grid-cols-2 gap-2"
+                              >
+                                {(
+                                  [
+                                    ["BRL", "Reais", formatCurrency(total)],
+                                    [
+                                      "UYU",
+                                      "Pesos",
+                                      formatPesos(totalInPesos ?? 0),
+                                    ],
+                                  ] as const
+                                ).map(([value, label, amount]) => (
+                                  <label
+                                    key={value}
+                                    className={cn(
+                                      "flex cursor-pointer items-center justify-between rounded-xl border-2 border-border bg-background px-3 py-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                                      field.value === value &&
+                                        "border-primary bg-secondary",
+                                    )}
+                                  >
+                                    <input
+                                      type="radio"
+                                      className="sr-only"
+                                      name={field.name}
+                                      value={value}
+                                      checked={field.value === value}
+                                      onChange={() => field.onChange(value)}
+                                    />
+                                    <span className="font-semibold">
+                                      {label}
+                                    </span>
+                                    <span>{amount}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                      <FormField
+                        control={form.control}
+                        name="changeFor"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Troco pra quanto? (opcional)</FormLabel>
+                            <FormControl>
+                              <Input
+                                inputMode="decimal"
+                                placeholder={
+                                  cashCurrency === "UYU" ? "$U 500" : "R$ 50"
+                                }
+                                {...field}
+                              />
+                            </FormControl>
+                            <p className="text-xs text-muted-foreground">
+                              Deixa em branco se vai pagar o valor certinho.
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
                   {missing > 0 && (
                     <p
                       role="status"

@@ -41,7 +41,8 @@ const SettingsPage = async ({ params }: SettingsPageProps) => {
         <div>
           <h2 className="text-lg font-bold">Delivery</h2>
           <p className="text-sm text-muted-foreground">
-            Bairros de Livramento e Rivera, taxa de cada um e pedido mínimo.
+            Bairros de Livramento e Rivera, taxas, pedido mínimo e pagamento na
+            entrega.
           </p>
         </div>
         <DeliverySettings
@@ -50,6 +51,9 @@ const SettingsPage = async ({ params }: SettingsPageProps) => {
           offersTakeaway={restaurant.offersTakeaway}
           offersDineIn={restaurant.offersDineIn}
           deliveryMinimum={restaurant.deliveryMinimum}
+          acceptsCashOnDelivery={restaurant.acceptsCashOnDelivery}
+          acceptsCardOnDelivery={restaurant.acceptsCardOnDelivery}
+          pesoRate={restaurant.pesoRate}
           whatsapp={restaurant.whatsapp}
           zones={restaurant.deliveryZones}
         />

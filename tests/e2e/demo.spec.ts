@@ -14,7 +14,9 @@ test("visitors reach the kitchen panel in one click", async ({ page }) => {
     .getByRole("button", { name: "Entrar com a conta de demonstração" })
     .click();
   await page.waitForURL(`**/${SLUG}/admin`);
-  await expect(page.getByRole("heading", { name: "Pedidos" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Pedidos", exact: true }),
+  ).toBeVisible();
 });
 
 test("checkout can be filled with test data", async ({ page }) => {

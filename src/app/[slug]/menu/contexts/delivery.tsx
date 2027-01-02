@@ -20,6 +20,10 @@ interface DeliveryContextValue {
   minimum: number;
   // The shop's WhatsApp, for neighbourhoods that aren't on the list.
   whatsapp: string | null;
+  // Paying to the courier, and pesos per real times 100 (null: no pesos).
+  acceptsCash: boolean;
+  acceptsCard: boolean;
+  pesoRate: number | null;
 }
 
 const DeliveryContext = createContext<DeliveryContextValue>({
@@ -27,6 +31,9 @@ const DeliveryContext = createContext<DeliveryContextValue>({
   zones: [],
   minimum: 0,
   whatsapp: null,
+  acceptsCash: false,
+  acceptsCard: false,
+  pesoRate: null,
 });
 
 export const DeliveryProvider = ({

@@ -58,7 +58,7 @@ const AdminOrdersPage = async ({ params }: AdminOrdersPageProps) => {
   ]);
 
   const stats = [
-    { label: "Pedidos pagos hoje", value: String(todayTotals._count) },
+    { label: "Pedidos hoje", value: String(todayTotals._count) },
     {
       label: "Faturamento hoje",
       value: formatCurrency(todayTotals._sum.total ?? 0),
@@ -82,7 +82,8 @@ const AdminOrdersPage = async ({ params }: AdminOrdersPageProps) => {
         <div>
           <h1 className="text-3xl font-extrabold">Pedidos</h1>
           <p className="text-sm text-muted-foreground">
-            Só aparecem pedidos pagos. Atualiza sozinho a cada 10 segundos.
+            Aparecem os pedidos pagos online e os de pagar na entrega. Atualiza
+            sozinho a cada 10 segundos.
             {waitingPayment > 0 &&
               ` ${waitingPayment} aguardando pagamento hoje.`}
           </p>

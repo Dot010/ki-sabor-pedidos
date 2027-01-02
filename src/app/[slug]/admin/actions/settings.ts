@@ -84,6 +84,10 @@ const deliverySchema = z
     offersTakeaway: z.boolean(),
     offersDineIn: z.boolean(),
     deliveryMinimum: z.number().int().min(0).max(100_000),
+    acceptsCashOnDelivery: z.boolean(),
+    acceptsCardOnDelivery: z.boolean(),
+    // Pesos per real times 100, or null to not accept pesos.
+    pesoRate: z.number().int().min(1).max(100_000).nullable(),
     // Digits with country code, or null to hide the WhatsApp link.
     whatsapp: z.string().refine(isValidPhone).nullable(),
     zones: z

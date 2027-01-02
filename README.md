@@ -34,7 +34,7 @@ O seed cria a **Mundo Ki Sabor** com o cardápio do Instagram da loja: monta o t
 - Cardápio por categorias, página de produto e sacola salva no navegador
 - Monta o teu açaí: tamanho, adicionais com preço e limite de escolhas, observação e prévia em 3D (three.js + GSAP)
 - Checkout com nome e WhatsApp, do Brasil (+55) ou do Uruguai (+598)
-- Pagamento com Pix, cartão ou boleto pelo Stripe Checkout
+- Pagamento com Pix, cartão ou boleto pelo Stripe Checkout, ou, no delivery, na entrega: dinheiro em reais ou pesos uruguaios (com a cotação definida pela loja e troco) ou maquininha. Pedidos de pagar na entrega vão direto pra cozinha, e o painel mostra quanto cobrar e quanto levar de troco
 - Status do pedido atualizado pelo webhook do Stripe, inclusive para pagamentos assíncronos (Pix e boleto)
 - Consulta de pedidos pelo WhatsApp, guardado em cookie e nunca na URL (o celular que fez o pedido abre direto)
 - Status do pedido atualizado sozinho enquanto ele está em andamento, com aviso quando fica pronto
@@ -58,9 +58,9 @@ Feito para a versão pública do portfólio, para qualquer pessoa testar sem cad
 ### Painel do restaurante (`/kisabor/admin`)
 
 - Login com senha (hash scrypt) e sessão em cookie assinado (JWT)
-- Quadro de pedidos pagos: Pagos → Em preparo → Prontos → Entregue, com atualização automática
+- Quadro de pedidos: Novos → Em preparo → Prontos → Entregue, com atualização automática
 - Cardápio: marcar produtos como esgotados e editar nome, descrição e preço
-- Configurações: pausar pedidos, dados da loja, horário de funcionamento por dia e delivery (bairros e taxas de Livramento e Rivera, pedido mínimo, WhatsApp da loja e quais opções de pedido ficam ligadas)
+- Configurações: pausar pedidos, dados da loja, horário de funcionamento por dia e delivery (bairros e taxas de Livramento e Rivera, pedido mínimo, WhatsApp da loja, pagamento na entrega, cotação do peso e quais opções de pedido ficam ligadas)
 
 ## Decisões técnicas
 
